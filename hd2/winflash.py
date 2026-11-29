@@ -209,6 +209,19 @@ def work_area() -> tuple[int, int, int, int]:
         return 0, 0, 1920, 1080
 
 
+def is_window_visible(title: str) -> bool:
+    """True when the window exists and is not hidden (tray/hide state)."""
+    if _USER32 is None:
+        return False
+    try:
+        _declare_types()
+        hwnd = find_window_handle(title)
+        return bool(hwnd and _USER32.IsWindowVisible(hwnd))
+    except Exception as exc:  # noqa: BLE001
+        LOG.debug("is_window_visible failed: %s", exc)
+        return False
+
+
 def get_window_rect(title: str) -> tuple[int, int, int, int] | None:
     """Return the window rect as (left, top, right, bottom), or None."""
     if _USER32 is None:

@@ -176,11 +176,13 @@ JS 侧另有 15 秒一次的 `pollState()`（`get_state`）用于补偿推送丢
 { "alerts_enabled": true, "alert_focus": false, "poll_seconds": 60,
   "reduced_motion": false, "show_source_detail": true, "autostart": true,
   "last_autostart_check": 0, "window_zorder": "top", "always_on_top": true,
-  "window_opacity": 100, "features": { "notes": false, "events": false } }
+  "window_opacity": 100, "widget_rect": null,
+  "features": { "notes": false, "events": false } }
 ```
 
 - `window_zorder`：`"bottom"` / `"normal"` / `"top"`，默认 `"top"`，widget 与 expanded 都遵循；`hd2/config.py::normalize_zorder(value, legacy)` 负责校验与迁移，非法值按旧字段回落再退回 `"top"`。
 - `always_on_top`：`v1.1` 之前的旧字段，现在只作镜像保留（`window_zorder == "top"` 时为 `true`），旧 JSON 只有它时按 `true → top`、`false → normal` 迁移。
+- `widget_rect`：挂件上次停稳的位置，`[宽, 高, x, y]`；`null` 表示从未记录（首次启动走右下角默认位）。`hd2/config.py::normalize_widget_rect()` 在每次 `load_settings()` 时校验，非法值直接丢弃。
 - `features`：功能开关（`notes` / `events`），M0 地基预留，业务未开工时恒为 `false`。
 - `window_opacity`：35–100（clamp，非法值回退 100）。
 - 旧版本 JSON 由 `load_settings()` 自动补默认值，无需迁移脚本。
@@ -276,6 +278,16 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 > - 截图流水线：`HD2_DEVTOOLS=1` 启动安装版，用自写 stdlib CDP 客户端（WebSocket 手写 RFC6455，`Runtime.evaluate` + `Page.captureScreenshot`）驱动真实 UI：切 `#wtab-clock`/`#wtab-mo` 拍挂件，`#widget-expand` 后拍 COMMAND / MAP / CHRONO，`#settings-btn` 拍设置弹窗，注入 `window.HD2.receive({type:"alerts", ...})` 拍优先通讯，最后 `#collapse-btn` 收回并 `set_zorder("bottom")`。产物 7 张：`docs/screenshot-{widget,widget-mo,command,map,clock,alert,settings}.png`（380×160 ×2、1440×900 ×5）。
 > - 仓库详情同步：README 全文重写为超级地球真理部口吻（`▚▚` 分节、部署通告表格、告警条例、公民问答），GitHub About 描述与 12 个 topics（`helldivers-2`、`desktop-widget`、`pywebview`、`super-earth` 等）用 API `PATCH /repos/...` 与 `PUT /repos/.../topics` 更新。
 
+**修复记录（挂件每次启动都跳回右下角 → 记住上次位置）**：用户反馈关闭/关机后重开，挂件又跑到右下角。
+> - 根因：位置只存在进程内的 `AppController._widget_geometry`，且仅在「大窗 → MINI」这一次边沿执行 `_remember_widget_geometry()`；拖动本身由 pywebview 的 JS（`pywebviewMoveWindow` → `winforms.move()`）完成，Python 侧完全不知道；启动时 `main()` 硬编码 `right - WIDGET_W - 16` / `bottom - WIDGET_H - 16`。
+> - 存储：`hd2/config.py` 新增 `widget_rect` 设置项与 `normalize_widget_rect()`（4 元素、宽 200..10000、高 120..10000、坐标 ±20000，数字字符串/浮点都接受，非法一律退化为 `None`）；`load_settings()` 每次读取都归一化，脏数据会被丢弃而不是让窗口跑到屏幕外。
+> - 采集：`app.py` 新增调度作业 `geometry`（`scheduler.add("geometry", interval=1.0, fn=self._track_geometry, first_delay=2.0)`）。做法是轮询 `get_window_rect()`，只有窗口**可见、处于 widget 模式、且矩形连续 1.5 秒不变**才落盘（`_persist_widget_geometry()` → `settings["widget_rect"]` + `save_settings`），并用 `_geometry_saved` 去重，避免每秒钟写盘。拖动结束、窗口停稳后约 2 秒内即完成保存。
+> - 保底：`quit()` / `hide_to_tray()` / `on_closed()` 开头都调 `_save_widget_geometry_on_exit()`，正常退出、收进托盘、点关闭都会立刻写一次；即使进程被强杀（关机、任务管理器），此前停稳的位置也已经落盘。
+> - 启动：`main()` 先问 `controller.initial_widget_target()`，有存档就把它（经 `_widget_target()` 按工作区 clamp）直接交给 `webview.create_window(width=..., height=..., x=..., y=...)`，所以**第一帧就在原位**，不会先闪到右下角再跳过去；没有存档（首次运行）才回落到右下角 16px 内边距。
+> - 与 MINI 的关系：`set_mode("widget")` 现在优先用存档的尺寸与坐标，`_remember_widget_geometry()` 仍负责在「展开 → 收回」时刷新存档；两种入口共用同一份 `widget_rect`。
+> - 验证（安装版，`D:\工具\HelldiversTactical`）：`SetWindowPos` 把挂件挪到 (600, 300) → 约 4 秒后 `userdata\settings.json` 出现 `"widget_rect": [380, 160, 600, 300]` → `taskkill` 强杀进程 → 重新启动 → `GetWindowRect` 读回 `(600, 300, 380, 160)`，与原位完全一致；随后挪回默认角落 (1524, 856) 并已保存。
+> - 测试：新增 `tests/test_geometry.py`（9 例，覆盖归一化、越界、脏数据、默认值、保存/读取往返），全量 `python -m unittest discover -s tests -t .` → 31 tests OK。
+> - 构建：dist 与安装目录 exe md5 均为 `42adba90e68f9e4017237da91636f6ac`。
 ### 6.3 UI 控件
 
 | 位置 | 控件 |

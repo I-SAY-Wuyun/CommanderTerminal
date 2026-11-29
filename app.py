@@ -28,6 +28,7 @@ from hd2.config import (
     WEB_DIR,
     WINDOW_TITLE,
     load_settings,
+    normalize_widget_rect,
     normalize_zorder,
     save_settings,
 )
@@ -40,6 +41,7 @@ from hd2.winflash import (
     flash_window,
     get_window_rect,
     hide_from_taskbar,
+    is_window_visible,
     hide_window,
     set_app_id,
     set_dpi_awareness,
@@ -90,9 +92,17 @@ class AppController:
         self.last_error = ""
         self.last_attempt = 0.0
         self.mode = "widget"
-        # Size/position the small window had before it was expanded, so MINI
-        # can put it back where the user left it instead of the default corner.
-        self._widget_geometry: tuple[int, int, int, int] | None = None
+        # Size/position of the small window.  Seeded from settings so a fresh
+        # launch reopens exactly where the user left it, and updated in memory
+        # when the widget is expanded (MINI puts it back instead of the corner).
+        saved_rect = normalize_widget_rect(self.settings.get("widget_rect"))
+        self._widget_geometry: tuple[int, int, int, int] | None = (
+            (saved_rect[0], saved_rect[1], saved_rect[2], saved_rect[3]) if saved_rect else None
+        )
+        # Duplicate thresholds for the geometry tracker below.
+        self._geometry_saved: tuple[int, int, int, int] | None = self._widget_geometry
+        self._geometry_seen: tuple[int, int, int, int] | None = None
+        self._geometry_seen_at = 0.0
         self.quitting = False
         self.tray = None
         self._tray_hint_shown = False
@@ -128,6 +138,7 @@ class AppController:
         return False
 
     def on_closed(self) -> None:
+        self._save_widget_geometry_on_exit()
         self.stop()
         if self.tray:
             try:
@@ -135,20 +146,72 @@ class AppController:
             except Exception:
                 pass
 
+    def _widget_rect_now(self) -> tuple[int, int, int, int] | None:
+        """Current widget-sized rect as (width, height, left, top), or None."""
+        rect = get_window_rect(WINDOW_TITLE)
+        if not rect:
+            return None
+        rect_left, rect_top, rect_right, rect_bottom = rect
+        width, height = rect_right - rect_left, rect_bottom - rect_top
+        if width < WIDGET_MIN_W or height < WIDGET_MIN_H:
+            return None
+        return width, height, rect_left, rect_top
+
+    def _persist_widget_geometry(self, rect: tuple[int, int, int, int]) -> None:
+        """Remember the widget rect in memory and in settings.json."""
+        self._widget_geometry = rect
+        if rect == self._geometry_saved:
+            return
+        self._geometry_saved = rect
+        self.settings["widget_rect"] = list(rect)
+        try:
+            save_settings(self.settings)
+            LOG.info(
+                "Saved widget position %sx%s at (%s, %s)", rect[0], rect[1], rect[2], rect[3]
+            )
+        except Exception as exc:  # noqa: BLE001 - never fail a drag because of disk I/O
+            LOG.warning("Could not save widget position: %s", exc)
+
     def _remember_widget_geometry(self) -> None:
         """Snapshot the small window's rect while it is still widget-sized.
 
         Called only on the widget -> expanded edge: once the window has grown,
         its rect says nothing about where the user had dragged the widget.
         """
-        rect = get_window_rect(WINDOW_TITLE)
+        rect = self._widget_rect_now()
+        if rect:
+            self._persist_widget_geometry(rect)
+
+    def _track_geometry(self) -> None:
+        """Persist the widget rect once a drag or resize has settled.
+
+        Runs as a scheduler job: the frameless window is moved from JavaScript
+        (pywebview move), so there is no native move callback to hook.  Poll the
+        rect, wait for it to stay unchanged for a moment, then write it once.
+        """
+        if self.mode != "widget":
+            self._geometry_seen = None
+            return
+        if not is_window_visible(WINDOW_TITLE):
+            return
+        rect = self._widget_rect_now()
         if not rect:
             return
-        rect_left, rect_top, rect_right, rect_bottom = rect
-        width, height = rect_right - rect_left, rect_bottom - rect_top
-        if width < WIDGET_MIN_W or height < WIDGET_MIN_H:
+        now = time.time()
+        if rect != self._geometry_seen:
+            self._geometry_seen = rect
+            self._geometry_seen_at = now
             return
-        self._widget_geometry = (width, height, rect_left, rect_top)
+        if now - self._geometry_seen_at >= 1.5:
+            self._persist_widget_geometry(rect)
+
+    def _save_widget_geometry_on_exit(self) -> None:
+        """Flush the current rect before hiding/destroying the window."""
+        if self.mode != "widget":
+            return
+        rect = self._widget_rect_now()
+        if rect:
+            self._persist_widget_geometry(rect)
 
     def _widget_target(self, left: int, top: int, right: int, bottom: int) -> tuple[int, int, int, int]:
         """Return (width, height, x, y) for the small window.
@@ -172,6 +235,17 @@ class AppController:
             max(top, bottom - WIDGET_H - 16),
         )
 
+    def initial_widget_target(self) -> tuple[int, int, int, int] | None:
+        """Where the small window should be created this session, or None.
+
+        Used before the webview exists, so the first frame already appears at the
+        remembered spot instead of jumping there after on_loaded.
+        """
+        if not self._widget_geometry:
+            return None
+        left, top, right, bottom = work_area()
+        return self._widget_target(left, top, right, bottom)
+
     def set_mode(self, mode: str, notify_js: bool = True) -> dict:
         mode = "expanded" if mode == "expanded" else "widget"
         previous = self.mode
@@ -188,6 +262,7 @@ class AppController:
         if mode == "widget":
             width, height, x, y = self._widget_target(left, top, right, bottom)
             set_window_geometry(WINDOW_TITLE, width, height, x, y)
+            self._geometry_seen = None
         else:
             width = min(EXPANDED_MAX_W, max(1000, work_w - 80))
             height = min(EXPANDED_MAX_H, max(680, work_h - 80))
@@ -220,6 +295,7 @@ class AppController:
         self._zorder_keeper.set_position(zorder)
 
     def hide_to_tray(self) -> dict:
+        self._save_widget_geometry_on_exit()
         try:
             hide_window(WINDOW_TITLE)
         except Exception as exc:  # noqa: BLE001
@@ -240,6 +316,7 @@ class AppController:
 
     def quit(self) -> dict:
         self.quitting = True
+        self._save_widget_geometry_on_exit()
         try:
             if self.tray:
                 self.tray.stop()
@@ -262,6 +339,9 @@ class AppController:
             fn=self.refresh_once,
             first_delay=1.5,  # let the webview register its JS bridge first
         )
+        # Drags happen in JavaScript, so poll the rect and persist it once it
+        # settles; without this the widget reopened in the corner every launch.
+        self.scheduler.add("geometry", interval=1.0, fn=self._track_geometry, first_delay=2.0)
         self.registry.bootstrap()
         self.scheduler.start()
         self._zorder_keeper.start()
@@ -647,14 +727,18 @@ def main() -> int:
         url = str((WEB_DIR / "index.html").resolve())
         cache_bust = int(time.time())
         left, top, right, bottom = work_area()
+        start_w, start_h = WIDGET_W, WIDGET_H
         start_x = max(left, right - WIDGET_W - 16)
         start_y = max(top, bottom - WIDGET_H - 16)
+        remembered = controller.initial_widget_target()
+        if remembered:
+            start_w, start_h, start_x, start_y = remembered
         window = webview.create_window(
             WINDOW_TITLE,
             url=f"{url}?mode=widget&v={cache_bust}",
             js_api=bridge,
-            width=WIDGET_W,
-            height=WIDGET_H,
+            width=start_w,
+            height=start_h,
             x=start_x,
             y=start_y,
             min_size=(340, 140),

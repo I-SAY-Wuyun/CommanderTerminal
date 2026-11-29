@@ -105,6 +105,26 @@ def normalize_zorder(value: Any, legacy: dict[str, Any] | None = None) -> str:
         return "top" if bool(legacy.get("always_on_top")) else "normal"
     return "top"
 
+def normalize_widget_rect(value: Any) -> list[int] | None:
+    """Validate a stored [width, height, left, top] widget rect.
+
+    Anything malformed, absurdly small or wildly off-screen is dropped, so a
+    corrupt settings file just falls back to the default corner instead of
+    opening the widget where the user cannot reach it.
+    """
+    if not isinstance(value, (list, tuple)) or len(value) != 4:
+        return None
+    try:
+        width, height, left, top = (int(round(float(item))) for item in value)
+    except (TypeError, ValueError):
+        return None
+    if not (200 <= width <= 10000 and 120 <= height <= 10000):
+        return None
+    if not (-20000 <= left <= 20000 and -20000 <= top <= 20000):
+        return None
+    return [width, height, left, top]
+
+
 DEFAULT_SETTINGS: dict[str, Any] = {
     "alerts_enabled": True,
     "alert_focus": False,
@@ -119,6 +139,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     # settings files (and anything reading the old key) keep working.
     "always_on_top": True,
     "window_opacity": 100,
+    # Last small-window rect the user left behind: [width, height, left, top].
+    # Restored on the next launch so the widget reopens where it was closed.
+    "widget_rect": None,
     # Feature flags for the v2 expansion.  They stay off until the matching
     # feature ships, so the v1 widget behaves exactly as before.
     "features": {"notes": False, "events": False},
@@ -136,6 +159,7 @@ def load_settings() -> dict[str, Any]:
         settings["window_opacity"] = max(35, min(100, int(settings.get("window_opacity", 100))))
     except (TypeError, ValueError):
         settings["window_opacity"] = 100
+    settings["widget_rect"] = normalize_widget_rect(settings.get("widget_rect"))
     features = dict(DEFAULT_SETTINGS["features"])
     stored_features = settings.get("features")
     if isinstance(stored_features, dict):
