@@ -16,7 +16,7 @@
 | 安装位置 | `D:\工具\HelldiversTactical`（便携数据目录 `userdata\`，C 盘仅在开始菜单/启动菜单各留一个 `.lnk`） |
 | 发布方式 | 源码在 GitHub（公开），本地用 `build.ps1` 产出 `dist\HelldiversTactical` 后 `install.ps1` 安装；不把 zip 入库 |
 
-核心体验：默认 380×160 挂件贴在屏幕右下角（记住上次位置）→ 点击展开 ≤1440×900 指挥台；小窗左栏 4 个模块 tab（时间 / MO / 备忘 / 赛事，后两个是占位），大窗导航 6 格；不出现在任务栏，可缩进托盘；重大事件只做视觉告警不发声；开机自启。
+核心体验：默认 380×160 挂件贴在屏幕右下角（记住上次位置）→ 点击展开 ≤1440×900 指挥台；父外壳蓝白配色，顶栏是三个平级模块（HD2 战术终端 / 赛事倒计时 / 备忘录），HD2 的四个页面下沉为自己的子导航；小窗左栏 4 个模块 tab（时间 / MO / 备忘 / 赛事，后两个是占位）；不出现在任务栏，可缩进托盘；重大事件只做视觉告警不发声；开机自启。
 
 ---
 
@@ -38,9 +38,9 @@ HelldiversTactical/
 │  └─ util.py             阵营表、时间/时长格式化、原子写 JSON（159 行）
 ├─ web/
 │  ├─ index.html          结构：挂件 #widget、大窗 #app（6 视图）、设置弹窗 #settings-modal（481 行）
-│  ├─ css/style.css       HD2 风格（切角、危险条纹、扫描线；含 Shell v3 模块架/占位面板），858 行
+│  ├─ css/style.css       蓝白外壳（切角、扫描线；含模块卡/子导航/占位面板），913 行
 │  └─ js/
-│     ├─ app.js           状态机、渲染、bridge 调用、设置、模块开关（974 行）
+│     ├─ app.js           状态机、渲染、bridge 调用、设置、模块开关（1053 行）
 │     ├─ map.js           Canvas 银河地图（571 行）
 │     └─ clock.js         像素辉光管时钟（82 行）
 ├─ data/                  planets.json（281 星）、tasks.json、fallback_snapshot.json、games.json（游戏注册表，M0）
@@ -85,7 +85,7 @@ JS 侧另有 15 秒一次的 `pollState()`（`get_state`）用于补偿推送丢
 
 窗口参数：`frameless=True, shadow=True, on_top=True, easy_drag=False, min_size=(340,140)`，背景色 `#080906`。
 小窗尺寸常量在 `app.py` 顶部：`WIDGET_W, WIDGET_H = 380, 160`、`WIDGET_MIN_W, WIDGET_MIN_H = 340, 140`（必须与 `min_size` 同步）。
-小窗左栏（rail）现在是 4 个 tab：`clock` 时间（默认）、`mo` 重要指令、`notes` 备忘、`events` 赛事；后两个是占位面板（`.widget-stub`），由 `features.notes` / `features.events` 决定显示「模块未启用」还是「模块待接线」。大窗导航 6 格：`COMMAND / MAP / INTEL / CHRONO / NOTES / EVENTS`。
+小窗左栏（rail）现在是 4 个 tab：`clock` 时间（默认）、`mo` 重要指令、`notes` 备忘、`events` 赛事；后两个是占位面板（`.widget-stub`），由 `features.notes` / `features.events` 决定显示「模块未启用」还是「模块待接线」。大窗顶栏是 3 个平级模块卡：`HD2 战术终端` / `赛事倒计时` / `备忘录`；HD2 的四个页面收进 `.subnav`（`01 战况 / 02 银河图 / 03 情报 / 04 时钟`），切到赛事/备忘录时子导航隐藏。
 
 `hide_from_taskbar()` 设置 `WS_EX_TOOLWINDOW`，因此**不进任务栏也不进 Alt+Tab**；拖拽靠 `pywebview-drag-region` + `Bridge.start_drag()`（`SendMessage WM_NCLBUTTONDOWN/HTCAPTION`）。
 
@@ -303,24 +303,36 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 - 截图：`docs/screenshot-command.png`（新导航）、`docs/screenshot-widget.png`（新品牌）、`docs/screenshot-widget-mo.png`、新增 `docs/screenshot-notes.png`、`docs/screenshot-events.png`、`docs/screenshot-widget-notes.png`。
 - 构建：`python -m unittest discover -s tests -t .` 31 OK（本轮未改 Python）；`build.ps1` 末行 `Built: dist\HelldiversTactical`；部署 `cp -a dist/HelldiversTactical/. D:\工具\HelldiversTactical/`，exe md5 两边 `c3ff3bf97ec6d9d123155cf2cd41cd07`。
 
+### 6.2.2 改造记录（外壳层级修正：HD2 降级为模块 + 蓝白定色，2026-12-01）
+
+用户指令：HD2 战术终端是整个程序的一部分，与赛事倒计时、备忘录**平级**；父外壳使用蓝白配色。上一轮把 HD2 作为“游戏模块坞”的宿主，层级反了，本轮纠正。
+
+- `web/index.html`：顶栏 6 个 `.tab` → 3 个 `.mod` 模块卡（`.modnav`：HD2 战术终端 / 赛事倒计时 / 备忘录，各带 `data-mod-state` 状态位）；删除上一轮的 `#module-dock`；新增 `#hd2-subnav` 子导航（`01 战况 / 02 银河图 / 03 情报 / 04 时钟`），仅 HD2 模块可见；`?v=14`→`?v=15`。
+- `web/js/app.js`：新增 `MODULE_VIEWS` / `VIEW_MODULE` 映射；`showView()` 同步模块卡、子导航、面板，并在非 HD2 页面 `hidden` 子导航；`renderModuleNav()` 用 registry 的 hd2 项 + `features.events/notes` 得出 `ONLINE / READY / STANDBY`；删除 `renderModuleDock()` / `selectModule()` / `moduleTarget()` 与 dock 事件委托；热键改为 `1–4` HD2 子页、`5` 赛事、`6` 备忘录。
+- `web/css/style.css`：外壳由黄黑改为蓝白——`--yellow` 系列变量名保留但指向蓝（`#4cc2ff / #2fa8e6 / #7fc9ef / #2b5a7a`），暖黑底换成海军蓝（`--bg #09101b`、`--panel #0d1826`、`--line #1d344d`）；一次性把 58 个暖色十六进制映射到蓝白（语义色红/橙/阵营色保留）；新增 `.modnav/.mod/.subnav/.subnav-tab`，删除 `.tab/.tabs/.module-dock/.module-chip`；顶栏 grid 最小宽 250/310，≤1320 220/250，≤1160 190/200，保证 1000px 最小窗宽不溢出。
+- `data/games.json`：`hd2` 的 `accent` 由 `#ffe81a` 改为 `#4cc2ff`，模块强调色与外壳一致。
+- 决策：模块层级用**顶栏模块卡 + 模块内子导航**表达，而不是把 6 个页面平铺成 6 个 tab——后者在视觉上让 HD2 的四个页面和赛事/备忘争同级，仍读不出“HD2 只是一个模块”。赛事/备忘的占位页仍列出将接入的游戏模块（`#events-sources` / `#notes-sources`），保留 roadmap 可见性。
+- 验证：`node --check web/js/app.js`、`python -m unittest discover -s tests -t .`（31 OK）、`py_compile` 全过。**视觉验证未完成**：本机 Python 是 Store 版，缺 `pywebview/pillow/pystray`，`pip install` 在沙箱内长时间无进展；headless Edge 因沙箱 ACL 起不来（`platform_channel.cc:187 ... 拒绝访问`）。因此 `docs/*.png` 仍是旧黄黑界面，待有 GUI 的机器重拍。
+
 ### 6.3 UI 控件
 
 | 位置 | 控件 |
 |---|---|
 | 小窗 header | `↻` 刷新 · `⚙` 设置 · `⛶` 放大 · `×` 隐藏到托盘 |
 | 小窗左栏 | `时间`（辉光管时钟，默认）· `MO`（重要指令简报）· `备忘` · `赛事` 四个标签，点击切面板；后两个未接线时带 `is-offline` 并显示占位通报 |
-| 大窗导航 | `COMMAND` 指挥 · `MAP` 银河 · `INTEL` 情报 · `CHRONO` 时钟 · `NOTES` 备忘 · `EVENTS` 赛事（后两个是 `.stub-view` 占位视图） |
+| 大窗模块卡 | `HD2 战术终端`（ONLINE）· `赛事倒计时` · `备忘录`（后两个 `STANDBY`，`features` 打开后变 `READY`） |
+| HD2 子导航 | `01 战况` · `02 银河图` · `03 情报` · `04 时钟`；切到赛事/备忘录时整条隐藏 |
 | 大窗顶栏 | `MINI` 收回小窗 · `⚙` 设置 · `×` 隐藏 |
 | 设置弹窗 | 窗口层级三段按钮（`置底` / `通常` / `置顶`，`role=radiogroup`）、背景透明度滑块（35%–100%，`input` 60ms 防抖） |
 
 - 设置弹窗挂在 `<body>` 下（不在 `#app` 内），所以 widget 模式也能显示；`z-index` 980。
 - 小窗内容区约 342px 宽（380 − 38px 标签栏）；rail 实际 34px + 边框，4 个 24px tab 在 126px 内排得下；四个面板均无溢出（`scrollWidth == clientWidth`、`scrollHeight == clientHeight`）。
 - 点击小窗其他区域仍为“展开”，设置/放大/隐藏按钮都调用了 `event.stopPropagation()`。
-- 快捷键：`1/2/3/4` 切换 COMMAND / MAP / INTEL / CHRONO（`NOTES`/`EVENTS` 暂无热键），`Esc` 先关设置再关告警。
+- 快捷键：`1/2/3/4` 切换 HD2 的 战况/银河图/情报/时钟，`5` 赛事、`6` 备忘录；`Esc` 先关设置再关告警。
 
 ### 6.4 资源缓存
 
-`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=13` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11、v2 外壳 11→13；`clock.js` 未改仍为 `?v=3`）。
+`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=15` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11、v2 外壳 11→13、模块坞 13→14、HD2 降级+蓝白配色 14→15；`clock.js` 未改仍为 `?v=3`）。
 **改了前端务必同时升 `?v=` 版本号**，否则 WebView2 会命中旧缓存（本项目已踩过：页面结构不变但 JS 未更新）。
 
 ---
@@ -462,7 +474,8 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 - 定位已定：**HD2 降级为“战况模块”之一**，程序升级为多游戏战术终端；1.x 只改界面标题，不改 `APP_ID`/安装目录（数据迁移风险见文档 D9）。
 - 范围已定：赛事 = 彩虹六号（`rainbowsix`）+ 英雄联盟（`leagueoflegends`）；赛季并入备忘录（截止日期 + 倒计时 + 到期提醒）。
 - **M0 地基与模块入口已按用户指令（2026-11-27）落地，细节见第 13 节。**
-- **外壳已按用户指令（2026-12-01「先做外壳给我」）落地**：小窗 4 格模块架、大窗 6 格导航、备忘/赛事占位视图、界面标题中性化，详见 6.2.1。
+- **外壳已按用户指令（2026-12-01「先做外壳给我」）落地**：小窗 4 格模块架、备忘/赛事占位视图、界面标题中性化，详见 6.2.1。
+- **外壳层级已按用户指令（2026-12-01「HD2 和赛事/备忘平级、父外壳蓝白」）修正**：大窗顶栏改为 3 个平级模块卡，HD2 的四个页面下沉到子导航，外壳整体蓝白，详见 6.2.2。
 - 业务功能（笔记 / 赛事 / 赛季）仍未开工；前端拆分（`core.js/notes.js/events.js`）刻意推迟到有业务代码可搬时再做，避免空壳搬运。
 
 ---

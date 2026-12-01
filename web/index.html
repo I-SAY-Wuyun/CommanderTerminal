@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>HELLDIVERS 2 // TACTICAL COMMAND</title>
   <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body class="mode-widget">
   <div class="scanlines" aria-hidden="true"></div>
@@ -122,13 +122,19 @@
         </div>
       </div>
 
-      <nav class="tabs" aria-label="主视图">
-        <button class="tab is-active" data-view="command"><span class="tab-index">01</span><span class="tab-label">COMMAND<small>指挥</small></span></button>
-        <button class="tab" data-view="map"><span class="tab-index">02</span><span class="tab-label">MAP<small>银河</small></span></button>
-        <button class="tab" data-view="intel"><span class="tab-index">03</span><span class="tab-label">INTEL<small>情报</small></span></button>
-        <button class="tab" data-view="clock"><span class="tab-index">04</span><span class="tab-label">CHRONO<small>时钟</small></span></button>
-        <button class="tab" data-view="notes"><span class="tab-index">05</span><span class="tab-label">NOTES<small>备忘</small></span></button>
-        <button class="tab" data-view="events"><span class="tab-index">06</span><span class="tab-label">EVENTS<small>赛事</small></span></button>
+      <nav class="modnav" aria-label="模块">
+        <button class="mod is-active" data-mod="hd2" data-target="command" title="HD2 战术终端 · 游戏模块">
+          <span class="mod-copy"><span class="mod-name">HD2 战术终端</span><span class="mod-en mono">TACTICAL TERMINAL</span></span>
+          <span class="mod-state mono" data-mod-state="hd2"><i class="dot is-live"></i>ONLINE</span>
+        </button>
+        <button class="mod" data-mod="events" data-target="events" title="赛事倒计时 · 模块">
+          <span class="mod-copy"><span class="mod-name">赛事倒计时</span><span class="mod-en mono">EVENTS</span></span>
+          <span class="mod-state mono" data-mod-state="events"><i class="dot is-off"></i>STANDBY</span>
+        </button>
+        <button class="mod" data-mod="notes" data-target="notes" title="备忘录 · 模块">
+          <span class="mod-copy"><span class="mod-name">备忘录</span><span class="mod-en mono">NOTES</span></span>
+          <span class="mod-state mono" data-mod-state="notes"><i class="dot is-off"></i>STANDBY</span>
+        </button>
       </nav>
 
       <div class="top-status">
@@ -160,6 +166,17 @@
       <div class="ticker-tag">PRIORITY BULLETIN</div>
       <div class="ticker-window"><div class="ticker-track" id="ticker-track">等待最高指挥部通讯……</div></div>
       <div class="ticker-code mono" id="ticker-code">SE-NET / 07</div>
+    </div>
+
+    <div class="subnav" id="hd2-subnav" aria-label="HD2 战术终端页">
+      <span class="subnav-label mono">HD2 // 战术终端</span>
+      <div class="subnav-tabs">
+        <button class="subnav-tab is-active" data-view="command">01 战况</button>
+        <button class="subnav-tab" data-view="map">02 银河图</button>
+        <button class="subnav-tab" data-view="intel">03 情报</button>
+        <button class="subnav-tab" data-view="clock">04 时钟</button>
+      </div>
+      <span class="subnav-hint mono">1–4 切换</span>
     </div>
 
     <main class="layout">
@@ -406,6 +423,7 @@
             <div class="stub-glyph" aria-hidden="true">▤</div>
             <div class="stub-title" data-stub-title="notes">模块尚未启用</div>
             <p class="stub-text">游戏备忘录（含赛季倒计时与到期提醒）计划随 1.1.0 版本上线。当前构建只完成了地基与外壳，功能开关 <code>features.notes</code> 仍为关闭。</p>
+            <div class="stub-sources" id="notes-sources" aria-label="来源模块"></div>
             <div class="stub-meta mono">STATUS <b>OFFLINE</b> · SCHEMA <b>v1</b> · SPEC <b>ROADMAP 4.1</b></div>
           </div>
         </section>
@@ -422,6 +440,7 @@
             <div class="stub-glyph" aria-hidden="true">◆</div>
             <div class="stub-title" data-stub-title="events">模块尚未启用</div>
             <p class="stub-text">赛事倒计时（彩虹六号：围攻 + 英雄联盟，北京时间，手动刷新）计划随 1.2.0 版本上线。数据源无需任何 API key。</p>
+            <div class="stub-sources" id="events-sources" aria-label="来源模块"></div>
             <div class="stub-meta mono">STATUS <b>OFFLINE</b> · SOURCES <b>LOLESPORTS / LIQUIPEDIA</b></div>
           </div>
         </section>
@@ -476,6 +495,6 @@
 
   <script src="js/clock.js?v=3"></script>
   <script src="js/map.js?v=6"></script>
-  <script src="js/app.js?v=12"></script>
+  <script src="js/app.js?v=15"></script>
 </body>
 </html>

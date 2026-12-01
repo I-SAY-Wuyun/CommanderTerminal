@@ -9,7 +9,7 @@
       "kind": ["war"],
       "module": "hd2",
       "enabled": true,
-      "accent": "#ffe81a",
+      "accent": "#4cc2ff",
       "source": "api.helldivers2.dev"
     },
     {

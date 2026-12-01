@@ -13,6 +13,7 @@
     state: null,
     settings: {},
     features: {},
+    modules: [],
     history: [],
     autostart: false,
     version: '1.0.0',
@@ -134,6 +135,7 @@
     }
     APP.settings = payload.settings || {};
     APP.features = payload.features || {};
+    APP.modules = payload.modules || [];
     APP.autostart = !!payload.autostart;
     APP.version = payload.version || APP.version;
     APP.mode = payload.mode === 'expanded' ? 'expanded' : 'widget';
@@ -153,6 +155,7 @@
     renderClockMeta();
     try { setWidgetTab(localStorage.getItem('hd2.widgetTab') || 'clock', false); } catch (err) { setWidgetTab('clock', false); }
     applyModules();
+    renderModuleNav();
     setTimeout(() => {
       $('#boot').classList.add('is-done');
       applyMode(APP.mode);
@@ -236,7 +239,8 @@
 
   /* ── events ─────────────────────────────────────────────────────────── */
   function bindEvents() {
-    $$('.tab').forEach((tab) => tab.addEventListener('click', () => showView(tab.dataset.view)));
+    $$('.mod').forEach((card) => card.addEventListener('click', () => showView(card.dataset.target || MODULE_VIEWS[card.dataset.mod] || 'command')));
+    $$('.subnav-tab').forEach((tab) => tab.addEventListener('click', () => showView(tab.dataset.view)));
     $$('[data-go-view]').forEach((btn) => btn.addEventListener('click', () => showView(btn.dataset.goView)));
     $('#refresh-btn').addEventListener('click', refreshData);
     $('#shortcut-btn').addEventListener('click', createShortcut);
@@ -271,7 +275,7 @@
     });
     document.addEventListener('keydown', (event) => {
       if (event.target && /INPUT|TEXTAREA/.test(event.target.tagName)) return;
-      const keys = { '1': 'command', '2': 'map', '3': 'intel', '4': 'clock' };
+      const keys = { '1': 'command', '2': 'map', '3': 'intel', '4': 'clock', '5': 'events', '6': 'notes' };
       if (keys[event.key]) showView(keys[event.key]);
       if (event.key.toLowerCase() === 'r') refreshData();
       if (event.key === 'Escape') {
@@ -315,7 +319,11 @@
 
   function showView(name) {
     APP.activeView = name;
-    $$('.tab').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.view === name));
+    const module = VIEW_MODULE[name] || 'hd2';
+    $$('.mod').forEach((card) => card.classList.toggle('is-active', card.dataset.mod === module));
+    $$('.subnav-tab').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.view === name));
+    const subnav = $('#hd2-subnav');
+    if (subnav) subnav.hidden = module !== 'hd2';
     $$('[data-view-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.viewPanel === name));
     if (name === 'map' && APP.map) {
       setTimeout(() => APP.map.setVisible(true), 50);
@@ -490,6 +498,77 @@
       $$(`[data-stub-title="${key}"]`).forEach((el) => { el.textContent = enabled ? '模块待接线' : '模块未启用'; });
       $$(`[data-stub-sub="${key}"]`).forEach((el) => { el.textContent = enabled ? '地基就绪 // 业务待接入' : '等待接线'; });
       $$(`[data-module-state="${key}"]`).forEach((el) => { el.textContent = enabled ? 'READY' : 'OFFLINE'; });
+    });
+  }
+
+  /* ── parent shell modules ─────────────────────────────────────────────
+     The shell owns three peer modules: the HD2 tactical terminal, the events
+     countdown and notes. HD2 is a module now, not the parent: its four pages
+     sit behind its own subnav, so it never outranks the other two slots. */
+  const KIND_LABELS = { war: '战况', esports: '赛事', season: '赛季' };
+  const MODULE_VIEWS = { hd2: 'command', events: 'events', notes: 'notes' };
+  const VIEW_MODULE = { command: 'hd2', map: 'hd2', intel: 'hd2', clock: 'hd2', events: 'events', notes: 'notes' };
+
+  function moduleAccent(module) {
+    const accent = String((module && module.accent) || '');
+    return /^#[0-9a-f]{3,8}$/i.test(accent) ? accent : '#4cc2ff';
+  }
+
+  function moduleKinds(module) {
+    const kinds = (module && module.kinds) || [];
+    const labels = kinds.map((kind) => KIND_LABELS[kind] || String(kind).toUpperCase()).filter(Boolean);
+    return labels.length ? labels.join(' / ') : 'MODULE';
+  }
+
+  function moduleState(module) {
+    if (module && module.available && module.enabled) return { key: 'online', label: 'ONLINE', dot: 'is-live' };
+    if (module && module.available) return { key: 'idle', label: 'STANDBY', dot: 'is-warn' };
+    return { key: 'standby', label: 'STANDBY', dot: 'is-off' };
+  }
+
+  // Header module cards: HD2 reports its own readiness from the registry, the
+  // two shell modules report from their feature flags, so the header never
+  // promises a page that cannot render yet.
+  function renderModuleNav() {
+    const hd2 = (APP.modules || []).find((module) => module.id === 'hd2');
+    const live = !!(hd2 && hd2.available && hd2.enabled);
+    const states = {
+      hd2: live ? { label: 'ONLINE', dot: 'is-live' } : { label: 'STANDBY', dot: 'is-off' },
+      events: APP.features.events ? { label: 'READY', dot: 'is-warn' } : { label: 'STANDBY', dot: 'is-off' },
+      notes: APP.features.notes ? { label: 'READY', dot: 'is-warn' } : { label: 'STANDBY', dot: 'is-off' }
+    };
+    $$('.mod').forEach((card) => {
+      const state = states[card.dataset.mod] || states.hd2;
+      const host = card.querySelector('[data-mod-state]');
+      if (host) {
+        host.innerHTML = `<i class="dot ${state.dot}"></i>${state.label}`;
+        host.classList.toggle('is-online', state.label === 'ONLINE');
+      }
+    });
+    renderModuleSources();
+  }
+
+  // The placeholder views are not empty shells: they list the registered game
+  // modules that will feed them, so the roadmap is visible from the UI itself.
+  function renderModuleSources() {
+    const targets = [
+      ['#notes-sources', (module) => ((module.kinds || []).indexOf('season') >= 0)],
+      ['#events-sources', (module) => ((module.kinds || []).indexOf('esports') >= 0)]
+    ];
+    targets.forEach(([selector, predicate]) => {
+      const host = $(selector);
+      if (!host) return;
+      const rows = (APP.modules || []).filter(predicate).map((module) => {
+        const state = moduleState(module);
+        return `<div class="source-row is-${state.key}" style="--accent:${moduleAccent(module)}">
+          <span class="source-name">${esc(module.cn)} <b>${esc(module.name)}</b></span>
+          <span class="source-meta">${esc(moduleKinds(module))}</span>
+          <span class="source-state"><i class="dot ${state.dot}"></i>${state.label}</span>
+        </div>`;
+      });
+      host.innerHTML = rows.length
+        ? rows.join('')
+        : '<div class="source-empty mono">NO SOURCE MODULE // 无来源模块</div>';
     });
   }
 
