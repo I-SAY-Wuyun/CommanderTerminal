@@ -23,7 +23,8 @@
     miniClock: null,
     grandClock: null,
     widgetClock: null,
-    widgetTab: 'clock',
+    widgetModule: 'hd2',
+    widgetPane: 'mo',
     widgetAlert: null,
     mode: 'widget',
     alertQueue: [],
@@ -153,7 +154,13 @@
 
   function finishBoot() {
     renderClockMeta();
-    try { setWidgetTab(localStorage.getItem('hd2.widgetTab') || 'clock', false); } catch (err) { setWidgetTab('clock', false); }
+    try {
+      setWidgetModule(localStorage.getItem('hd2.widgetModule') || 'hd2', false);
+      setWidgetPane(localStorage.getItem('hd2.widgetPane') || 'mo', false);
+    } catch (err) {
+      setWidgetModule('hd2', false);
+      setWidgetPane('mo', false);
+    }
     applyModules();
     renderModuleNav();
     setTimeout(() => {
@@ -260,7 +267,11 @@
     $('#widget-refresh').addEventListener('dblclick', (event) => event.stopPropagation());
     $$('.widget-tab').forEach((tab) => tab.addEventListener('click', (event) => {
       event.stopPropagation();
-      setWidgetTab(tab.dataset.wtab, true);
+      setWidgetModule(tab.dataset.wmod, true);
+    }));
+    $$('.widget-subtab').forEach((tab) => tab.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setWidgetPane(tab.dataset.wsub, true);
     }));
     bindSettings();
     $('#widget-grip').addEventListener('pointerdown', (event) => {
@@ -477,15 +488,31 @@
     if (players) players.textContent = compact(war.players || 0);
   }
 
-  const WIDGET_TABS = ['clock', 'mo', 'notes', 'events'];
+  const WIDGET_MODULES = ['hd2', 'notes', 'events'];
+  const WIDGET_PANES = ['mo', 'clock'];
 
-  function setWidgetTab(name, persist) {
-    const tab = WIDGET_TABS.indexOf(name) >= 0 ? name : 'clock';
-    APP.widgetTab = tab;
-    $$('.widget-tab').forEach((el) => el.classList.toggle('is-active', el.dataset.wtab === tab));
-    $$('.widget-pane').forEach((el) => el.classList.toggle('is-active', el.dataset.wpane === tab));
+  // The widget mirrors the desktop shell: HD2 is one module beside notes and
+  // events, and its own 战况/时钟 pages live in a nested sub-rail.
+  function setWidgetModule(name, persist) {
+    const mod = WIDGET_MODULES.indexOf(name) >= 0 ? name : 'hd2';
+    APP.widgetModule = mod;
+    $$('.widget-tab').forEach((el) => el.classList.toggle('is-active', el.dataset.wmod === mod));
+    const sub = $('#wsub');
+    if (sub) sub.hidden = mod !== 'hd2';
+    setWidgetPane(mod === 'hd2' ? APP.widgetPane : mod, false);
     if (persist) {
-      try { localStorage.setItem('hd2.widgetTab', tab); } catch (err) { /* storage may be unavailable */ }
+      try { localStorage.setItem('hd2.widgetModule', mod); } catch (err) { /* storage may be unavailable */ }
+    }
+  }
+
+  function setWidgetPane(name, persist) {
+    const pane = WIDGET_PANES.indexOf(name) >= 0 ? name : 'mo';
+    APP.widgetPane = pane;
+    const active = APP.widgetModule === 'hd2' ? pane : APP.widgetModule;
+    $$('.widget-subtab').forEach((el) => el.classList.toggle('is-active', el.dataset.wsub === pane));
+    $$('.widget-pane').forEach((el) => el.classList.toggle('is-active', el.dataset.wpane === active));
+    if (persist) {
+      try { localStorage.setItem('hd2.widgetPane', pane); } catch (err) { /* storage may be unavailable */ }
     }
   }
 
@@ -494,7 +521,7 @@
   function applyModules() {
     ['notes', 'events'].forEach((key) => {
       const enabled = !!APP.features[key];
-      $$(`[data-wtab="${key}"]`).forEach((el) => el.classList.toggle('is-offline', !enabled));
+      $$(`[data-wmod="${key}"]`).forEach((el) => el.classList.toggle('is-offline', !enabled));
       $$(`[data-stub-title="${key}"]`).forEach((el) => { el.textContent = enabled ? '模块待接线' : '模块未启用'; });
       $$(`[data-stub-sub="${key}"]`).forEach((el) => { el.textContent = enabled ? '地基就绪 // 业务待接入' : '等待接线'; });
       $$(`[data-module-state="${key}"]`).forEach((el) => { el.textContent = enabled ? 'READY' : 'OFFLINE'; });
