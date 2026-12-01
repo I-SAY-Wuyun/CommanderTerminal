@@ -9,14 +9,14 @@
 
 | 项 | 内容 |
 |---|---|
-| 名称 | Helldivers Tactical Command（绝地潜兵战术指挥终端） |
+| 名称 | Helldivers Tactical Command（绝地潜兵战术指挥终端）；v2 外壳对外显示 `TACTICAL COMMAND // 战术终端` |
 | 类型 | Windows 桌面常驻小挂件 + 可展开的战术指挥大窗 |
-| 数据 | 《绝地潜兵 2》银河战争实时数据（MO、行星事件、新闻、DSS、统计） |
+| 数据 | 《绝地潜兵 2》银河战争实时数据（MO、行星事件、新闻、DSS、统计）；备忘/赛事模块已预留席次，业务未接线 |
 | 技术 | Python 3.11 + pywebview（EdgeChromium/WebView2）+ 原生 HTML/CSS/JS；PyInstaller onedir 打包 |
-| 安装位置 | `C:\Users\Administrator\AppData\Local\Programs\HelldiversTactical` |
-| 发布物 | `release\HelldiversTactical-v1.0.0-win64.zip`（约 24.5 MB，247 个条目） |
+| 安装位置 | `D:\工具\HelldiversTactical`（便携数据目录 `userdata\`，C 盘仅在开始菜单/启动菜单各留一个 `.lnk`） |
+| 发布方式 | 源码在 GitHub（公开），本地用 `build.ps1` 产出 `dist\HelldiversTactical` 后 `install.ps1` 安装；不把 zip 入库 |
 
-核心体验：默认 400×260 挂件贴在屏幕右下角 → 点击展开 1440×900 指挥台；不出现在任务栏，可缩进托盘；重大事件只做视觉告警不发声；开机自启。
+核心体验：默认 380×160 挂件贴在屏幕右下角（记住上次位置）→ 点击展开 ≤1440×900 指挥台；小窗左栏 4 个模块 tab（时间 / MO / 备忘 / 赛事，后两个是占位），大窗导航 6 格；不出现在任务栏，可缩进托盘；重大事件只做视觉告警不发声；开机自启。
 
 ---
 
@@ -28,26 +28,26 @@ HelldiversTactical/
 ├─ hd2/
 │  ├─ api.py              数据抓取 / 归一化 / 双源合并 / 缓存回退（905 行）
 │  ├─ alerts.py           静默告警引擎（237 行）
-│  ├─ config.py           路径解析、默认设置、窗口层级归一化、读写（137 行）
+│  ├─ config.py           路径解析、默认设置、窗口层级/挂件位置归一化、读写（180 行）
 │  ├─ autostart.py        启动项 / 桌面快捷方式（109 行）
-│  ├─ winflash.py         Win32：窗口几何、层级三态（含置底 keeper）、透明度、任务栏、托盘闪烁（624 行）
+│  ├─ winflash.py         Win32：窗口几何、层级三态（含置底 keeper）、透明度、任务栏、托盘闪烁（642 行）
 │  ├─ store.py            SQLite 地基：连接、PRAGMA、schema v1 迁移（M0）
 │  ├─ scheduler.py        单线程任务调度：间隔可变、失败指数退避（M0）
 │  ├─ netcache.py         缓存 + 限速 HTTP：ETag、429 退避、离线回退（M0）
 │  ├─ modules/            游戏模块：base.py 契约 / registry.py 注册表 / hd2_mod.py 适配器（M0）
 │  └─ util.py             阵营表、时间/时长格式化、原子写 JSON（159 行）
 ├─ web/
-│  ├─ index.html          结构：挂件 #widget、大窗 #app、设置弹窗 #settings-modal
-│  ├─ css/style.css       HD2 风格（切角、危险条纹、扫描线），822 行
+│  ├─ index.html          结构：挂件 #widget、大窗 #app（6 视图）、设置弹窗 #settings-modal（481 行）
+│  ├─ css/style.css       HD2 风格（切角、危险条纹、扫描线；含 Shell v3 模块架/占位面板），858 行
 │  └─ js/
-│     ├─ app.js           状态机、渲染、bridge 调用、设置（956 行）
+│     ├─ app.js           状态机、渲染、bridge 调用、设置、模块开关（974 行）
 │     ├─ map.js           Canvas 银河地图（571 行）
 │     └─ clock.js         像素辉光管时钟（82 行）
 ├─ data/                  planets.json（281 星）、tasks.json、fallback_snapshot.json、games.json（游戏注册表，M0）
 ├─ tests/                 unittest：M0 地基（store / scheduler / netcache / registry）
 ├─ assets/                icon.ico（多尺寸）/ icon.png（1024，托盘与窗口图标）
 │                         web/favicon.png（256）——图标与内联 SVG 同源，见 6.2 品牌记录
-├─ docs/                  screenshot-{command,map,clock,alert,widget,settings}.png
+├─ docs/                  screenshot-{command,map,clock,alert,widget,widget-mo,widget-notes,notes,events,settings}.png
 ├─ packaging/HelldiversTactical.exe.config
 ├─ pyi_rth_hd2_pythonnet.py   PyInstaller 运行时 hook（pythonnet 修复）
 ├─ build.ps1 / install.ps1 / uninstall.ps1 / 安装.bat / 卸载.bat
@@ -85,6 +85,8 @@ JS 侧另有 15 秒一次的 `pollState()`（`get_state`）用于补偿推送丢
 
 窗口参数：`frameless=True, shadow=True, on_top=True, easy_drag=False, min_size=(340,140)`，背景色 `#080906`。
 小窗尺寸常量在 `app.py` 顶部：`WIDGET_W, WIDGET_H = 380, 160`、`WIDGET_MIN_W, WIDGET_MIN_H = 340, 140`（必须与 `min_size` 同步）。
+小窗左栏（rail）现在是 4 个 tab：`clock` 时间（默认）、`mo` 重要指令、`notes` 备忘、`events` 赛事；后两个是占位面板（`.widget-stub`），由 `features.notes` / `features.events` 决定显示「模块未启用」还是「模块待接线」。大窗导航 6 格：`COMMAND / MAP / INTEL / CHRONO / NOTES / EVENTS`。
+
 `hide_from_taskbar()` 设置 `WS_EX_TOOLWINDOW`，因此**不进任务栏也不进 Alt+Tab**；拖拽靠 `pywebview-drag-region` + `Bridge.start_drag()`（`SendMessage WM_NCLBUTTONDOWN/HTCAPTION`）。
 
 ### 3.4 前后端通信
@@ -306,18 +308,19 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 | 位置 | 控件 |
 |---|---|
 | 小窗 header | `↻` 刷新 · `⚙` 设置 · `⛶` 放大 · `×` 隐藏到托盘 |
-| 小窗左栏 | `时间`（辉光管时钟，默认）· `MO`（重要指令简报）两个标签，点击切面板 |
+| 小窗左栏 | `时间`（辉光管时钟，默认）· `MO`（重要指令简报）· `备忘` · `赛事` 四个标签，点击切面板；后两个未接线时带 `is-offline` 并显示占位通报 |
+| 大窗导航 | `COMMAND` 指挥 · `MAP` 银河 · `INTEL` 情报 · `CHRONO` 时钟 · `NOTES` 备忘 · `EVENTS` 赛事（后两个是 `.stub-view` 占位视图） |
 | 大窗顶栏 | `MINI` 收回小窗 · `⚙` 设置 · `×` 隐藏 |
 | 设置弹窗 | 窗口层级三段按钮（`置底` / `通常` / `置顶`，`role=radiogroup`）、背景透明度滑块（35%–100%，`input` 60ms 防抖） |
 
 - 设置弹窗挂在 `<body>` 下（不在 `#app` 内），所以 widget 模式也能显示；`z-index` 980。
-- 小窗内容区约 342px 宽（380 − 36px 标签栏），时钟/MO 面板各自内部滚动均已消除（`scrollHeight == clientHeight`）。
+- 小窗内容区约 342px 宽（380 − 38px 标签栏）；rail 实际 34px + 边框，4 个 24px tab 在 126px 内排得下；四个面板均无溢出（`scrollWidth == clientWidth`、`scrollHeight == clientHeight`）。
 - 点击小窗其他区域仍为“展开”，设置/放大/隐藏按钮都调用了 `event.stopPropagation()`。
-- 快捷键：`1/2/3/4` 切换 COMMAND / GALACTIC MAP / INTEL FEED / CHRONO，`Esc` 先关设置再关告警。
+- 快捷键：`1/2/3/4` 切换 COMMAND / MAP / INTEL / CHRONO（`NOTES`/`EVENTS` 暂无热键），`Esc` 先关设置再关告警。
 
 ### 6.4 资源缓存
 
-`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=11` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11；`clock.js` 未改仍为 `?v=3`）。
+`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=13` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11、v2 外壳 11→13；`clock.js` 未改仍为 `?v=3`）。
 **改了前端务必同时升 `?v=` 版本号**，否则 WebView2 会命中旧缓存（本项目已踩过：页面结构不变但 JS 未更新）。
 
 ---
@@ -432,7 +435,7 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 |---|---|---|
 | 高 | 背景透明度改为“仅背景” | 现为整窗 alpha；可用 CSS `rgba` 背景 + `DwmEnableBlurBehindWindow` 或分层绘制，让文字保持清晰 |
 | 中 | 多显示器支持 | 现在用 `work_area()` 主显示器右下角；可记忆上次位置并按光标所在屏贴边 |
-| 中 | 挂件位置/尺寸记忆 | 目前每次启动固定回到右下角 |
+| 中 | 挂件位置跨屏一致性 | 位置记忆已实现（`widget_rect`，坐标系±20000），但启动位置按主屏工作区 clamp；多屏负坐标需实机复测 |
 | 中 | 设置项补充 | 自动刷新频率、是否显示新闻、告警阈值（如事件剩余 <N 小时） |
 | 低 | 告警声音（可选开关） | 当前刻意静音；若加需明确默认关闭 |
 | 低 | 更新检查 | 版本号已集中定义在 `hd2/config.py:VERSION` |
@@ -442,13 +445,13 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 
 ## 11. 交付状态（交接时）
 
-- 安装版正在运行，widget 模式 **380×160**（挂件 v2 改版后），无任务栏图标。
+- 安装版位于 `D:\工具\HelldiversTactical`，widget 模式 **380×160**，无任务栏图标；当前 exe md5 `c3ff3bf97ec6d9d123155cf2cd41cd07`（与 `dist\HelldiversTactical` 一致）。
 - 设置基线：`window_zorder: "normal"`、`window_opacity: 100`、`poll_seconds: 60`、`autostart: true`。
 - 开机启动项：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Helldivers Tactical Command.lnk`
-  → `C:\Users\Administrator\AppData\Local\Programs\HelldiversTactical\HelldiversTactical.exe`
-- 桌面快捷方式：同名 `.lnk`，指向同一 exe。
-- 发布包：`release\HelldiversTactical-v1.0.0-win64.zip`（24,497,280 字节，247 entries），已解压验证 `--version` 正常。
-- 托盘菜单：打开指挥台 / 收起到桌面挂件 / 立即刷新 / 退出。
+  → `D:\工具\HelldiversTactical\HelldiversTactical.exe`
+- 开始菜单项：`…\Start Menu\Programs\Helldivers Tactical Command.lnk`（同名，指向同一 exe）。
+- 桌面图标：**不创建**（用户明确要求）；卸载脚本也只清开始菜单与启动项。
+- 托盘菜单：打开指挥台 / 收起到桌面挂件 / 窗口层级（置底·通常·置顶）/ 立即刷新 / 退出。
 
 ---
 
@@ -459,7 +462,8 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 - 定位已定：**HD2 降级为“战况模块”之一**，程序升级为多游戏战术终端；1.x 只改界面标题，不改 `APP_ID`/安装目录（数据迁移风险见文档 D9）。
 - 范围已定：赛事 = 彩虹六号（`rainbowsix`）+ 英雄联盟（`leagueoflegends`）；赛季并入备忘录（截止日期 + 倒计时 + 到期提醒）。
 - **M0 地基与模块入口已按用户指令（2026-11-27）落地，细节见第 13 节。**
-- 业务功能（笔记 / 赛事）仍未开工；UI、前端拆分、大窗导航都保持 v1 原样。
+- **外壳已按用户指令（2026-12-01「先做外壳给我」）落地**：小窗 4 格模块架、大窗 6 格导航、备忘/赛事占位视图、界面标题中性化，详见 6.2.1。
+- 业务功能（笔记 / 赛事 / 赛季）仍未开工；前端拆分（`core.js/notes.js/events.js`）刻意推迟到有业务代码可搬时再做，避免空壳搬运。
 
 ---
 
@@ -538,14 +542,15 @@ self.scheduler.start()
 ### 13.7 明确未做
 
 - 笔记 / 赛事 / 赛季业务逻辑与对应 Bridge 方法。
-- 前端拆分（`core.js/notes.js/events.js`）、左栏第 3/4 个 tab、大窗导航项。
-- 标题改中性名（`TACTICAL COMMAND // 战术终端`）——等 UI 改动一起做，避免只改一半。
+- 前端拆分（`core.js/notes.js/events.js`）——等 M1 业务代码落地再拆。
+- 左栏 `notes`/`events` 与 `#view-notes`/`#view-events` 只做占位；`features.notes/events` 打开后显示「模块待接线」，真正数据未接。
+- 界面品牌已中性化为 `TACTICAL COMMAND // 战术终端`，但 `WINDOW_TITLE`（`hd2/config.py:16`）仍是 `HELLDIVERS 2 // TACTICAL COMMAND`，未随界面改名（原生 `FindWindowW` 依赖它）。
 
 
-## 14. 版本管理（GitHub 私有仓库）
+## 14. 版本管理（GitHub 公开仓库）
 
-- 仓库：<https://github.com/I-SAY-Wuyun/HelldiversTactical>（**private**，默认分支 `main`，账号 `I-SAY-Wuyun`）。
+- 仓库：<https://github.com/I-SAY-Wuyun/HelldiversTactical>（**public**，默认分支 `main`，账号 `I-SAY-Wuyun`）；描述与 topics 已按真理部口吻设置。
 - 本机访问方式：`~/.ssh/config` 把 `github.com` 指到 `ssh.github.com:443`（绕开 TLS SNI 阻断），因此 `git@github.com:...` 可直接用，无需代理常驻。
 - `.gitignore` 排除：`dist/`、`build/`、`release/`（约 130 MB 构建产物）、`__pycache__`、`userdata/`、`*.log`，以及项目根目录下的 `_*.py` / `_*.ps1` 临时调试脚本（用 `/_*.py` 锚定根目录，否则会误伤 `__init__.py`）。
-- 入库内容：源码（`app.py`、`hd2/`、`web/`、`data/`、`tests/`、`packaging/`）、文档（`README.md`、`HANDOVER.md`、`docs/ROADMAP-v2.md`）、6 张截图、打包与安装脚本，共 52 个文件。
+- 入库内容：源码（`app.py`、`hd2/`、`web/`、`data/`、`tests/`、`packaging/`）、文档（`README.md`、`HANDOVER.md`、`docs/ROADMAP-v2.md`）、10 张截图（含备忘/赛事占位）、打包与安装脚本，共 57 个文件。
 - 发布安装包不放进 git：需要时按 §7 流程 `build.ps1` 重新构建，再把 `dist/HelldiversTactical` 打成 zip 挂到 Release。
