@@ -12,6 +12,7 @@
   const APP = {
     state: null,
     settings: {},
+    features: {},
     history: [],
     autostart: false,
     version: '1.0.0',
@@ -132,6 +133,7 @@
       return;
     }
     APP.settings = payload.settings || {};
+    APP.features = payload.features || {};
     APP.autostart = !!payload.autostart;
     APP.version = payload.version || APP.version;
     APP.mode = payload.mode === 'expanded' ? 'expanded' : 'widget';
@@ -150,6 +152,7 @@
   function finishBoot() {
     renderClockMeta();
     try { setWidgetTab(localStorage.getItem('hd2.widgetTab') || 'clock', false); } catch (err) { setWidgetTab('clock', false); }
+    applyModules();
     setTimeout(() => {
       $('#boot').classList.add('is-done');
       applyMode(APP.mode);
@@ -466,14 +469,28 @@
     if (players) players.textContent = compact(war.players || 0);
   }
 
+  const WIDGET_TABS = ['clock', 'mo', 'notes', 'events'];
+
   function setWidgetTab(name, persist) {
-    const tab = name === 'mo' ? 'mo' : 'clock';
+    const tab = WIDGET_TABS.indexOf(name) >= 0 ? name : 'clock';
     APP.widgetTab = tab;
     $$('.widget-tab').forEach((el) => el.classList.toggle('is-active', el.dataset.wtab === tab));
     $$('.widget-pane').forEach((el) => el.classList.toggle('is-active', el.dataset.wpane === tab));
     if (persist) {
       try { localStorage.setItem('hd2.widgetTab', tab); } catch (err) { /* storage may be unavailable */ }
     }
+  }
+
+  // Notes/events ship in a later build; the shell only reflects the feature flags
+  // the backend reports, so turning a flag on is a data change, not a UI change.
+  function applyModules() {
+    ['notes', 'events'].forEach((key) => {
+      const enabled = !!APP.features[key];
+      $$(`[data-wtab="${key}"]`).forEach((el) => el.classList.toggle('is-offline', !enabled));
+      $$(`[data-stub-title="${key}"]`).forEach((el) => { el.textContent = enabled ? '模块待接线' : '模块未启用'; });
+      $$(`[data-stub-sub="${key}"]`).forEach((el) => { el.textContent = enabled ? '地基就绪 // 业务待接入' : '等待接线'; });
+      $$(`[data-module-state="${key}"]`).forEach((el) => { el.textContent = enabled ? 'READY' : 'OFFLINE'; });
+    });
   }
 
   function renderWidget() {

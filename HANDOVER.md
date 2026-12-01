@@ -288,6 +288,19 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 > - 验证（安装版，`D:\工具\HelldiversTactical`）：`SetWindowPos` 把挂件挪到 (600, 300) → 约 4 秒后 `userdata\settings.json` 出现 `"widget_rect": [380, 160, 600, 300]` → `taskkill` 强杀进程 → 重新启动 → `GetWindowRect` 读回 `(600, 300, 380, 160)`，与原位完全一致；随后挪回默认角落 (1524, 856) 并已保存。
 > - 测试：新增 `tests/test_geometry.py`（9 例，覆盖归一化、越界、脏数据、默认值、保存/读取往返），全量 `python -m unittest discover -s tests -t .` → 31 tests OK。
 > - 构建：dist 与安装目录 exe md5 均为 `42adba90e68f9e4017237da91636f6ac`。
+### 6.2.1 改造记录（v2 外壳：模块架 + 六格导航 + 占位视图）
+
+目标：把 1.0 的单游戏外观改成多游戏终端外壳，为备忘录/赛事预留席次，但不写任何业务代码。
+
+- `web/index.html`：小窗品牌改 `TACTICAL COMMAND` / `MULTI-GAME TERMINAL // 战术终端`；启动页改 `TACTICAL COMMAND`；左栏 rail 由 2 个 tab 扩到 4 个（`clock`/`mo`/`notes`/`events`），新增 `#wpane-notes`、`#wpane-events` 两个占位 pane（`.widget-stub` → `[data-stub-title]`/`[data-stub-sub]`）；大窗 topbar 品牌同步中性化，导航 4 → 6（`05 NOTES 备忘` / `06 EVENTS 赛事`，`GALACTIC MAP`→`MAP`、`INTEL FEED`→`INTEL` 以放得下），新增 `#view-notes`、`#view-events` 两个 `.stub-view` 占位视图（`[data-module-state]` 初值 `OFFLINE`）。
+- `web/css/style.css`：新增 `Shell v3` 段（`.widget-rail` 34px、`.widget-tab` 24px/5.5px、`.widget-stub`、`.stub-view .stub-panel` 虚线占位框）；`.tab` 基准 `min-width` 118→96、`.tab-label` 11px→10px；末尾补两条断点：≤1560px 隐藏 `.tab-index` 并把 `.tab` 收到 78px、`.top-status` gap 14px，≤1360px 隐藏 `.audio-state`。**原因**：6 个 tab 的 `auto` 轨道变宽后，`.top-status` 的内容（132+48+53+57+93+gap）比它的 1fr 轨道宽，flex-end 会把内容从左侧溢出到 tab 上方（实测 tabs 右边缘 1015.5，uplink 左边缘 974，重叠 41px）。
+- `web/js/app.js`：`APP.features`；`bootData()` 吸收 `payload.features`；`finishBoot()` 调 `applyModules()`；`setWidgetTab` 白名单扩为 `['clock','mo','notes','events']`；新增 `applyModules()` 按 `features.notes/events` 切换 tab 的 `.is-offline`、占位标题/副标题与 `[data-module-state]` 的 `READY/OFFLINE`。
+- 版本号 `?v=12`→`?v=13`（`style.css`/`app.js`）。
+- 决策：**本轮不拆 app.js**（不建 notes.js/events.js 空壳）——没有业务代码可搬时拆分只增加风险，等 M1 备忘录落地再随代码拆。品牌只改界面文案，`WINDOW_TITLE`（`hd2/config.py:16`）与 `<title>` 保持 `HELLDIVERS 2 // TACTICAL COMMAND`，避免影响原生 `FindWindowW`。
+- 验证（安装版，CDP）：小窗 380×160 rail 宽 34px、高 126px，4 个 tab 全在框内；`notes/events` tab 带 `is-offline`，点开 pane 切换正确且窗口尺寸不变；`.widget-main` `scrollWidth==clientWidth==378`、`scrollHeight==clientHeight==126` 无溢出；大窗 1440×900 导航 `scrollWidth==clientWidth==591`，最终 tabs 右 961.5 < status 左 975.5，无重叠；`[data-module-state]` 显示 `OFFLINE`；localStorage 记住 tab 生效。
+- 截图：`docs/screenshot-command.png`（新导航）、`docs/screenshot-widget.png`（新品牌）、`docs/screenshot-widget-mo.png`、新增 `docs/screenshot-notes.png`、`docs/screenshot-events.png`、`docs/screenshot-widget-notes.png`。
+- 构建：`python -m unittest discover -s tests -t .` 31 OK（本轮未改 Python）；`build.ps1` 末行 `Built: dist\HelldiversTactical`；部署 `cp -a dist/HelldiversTactical/. D:\工具\HelldiversTactical/`，exe md5 两边 `c3ff3bf97ec6d9d123155cf2cd41cd07`。
+
 ### 6.3 UI 控件
 
 | 位置 | 控件 |

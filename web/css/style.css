@@ -112,7 +112,7 @@ button { cursor: pointer; }
 
 .tabs { display: flex; height: 46px; align-items: stretch; gap: 3px; }
 .tab {
-  position: relative; display: flex; align-items: center; gap: 8px; min-width: 118px; padding: 0 12px;
+  position: relative; display: flex; align-items: center; gap: 7px; min-width: 96px; padding: 0 9px;
   background: transparent; border: 1px solid transparent; color: var(--muted);
   clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
   transition: color .15s, background .15s, border-color .15s;
@@ -120,7 +120,7 @@ button { cursor: pointer; }
 .tab:hover { color: var(--text); background: rgba(255,232,26,.045); }
 .tab.is-active { color: #090a06; background: var(--yellow); border-color: var(--yellow); }
 .tab-index { font-family: var(--font-mono); font-size: 9px; opacity: .65; }
-.tab-label { display: flex; flex-direction: column; align-items: flex-start; font-family: var(--font-display); font-size: 11px; font-weight: 700; letter-spacing: .14em; line-height: 1.1; white-space: nowrap; }
+.tab-label { display: flex; flex-direction: column; align-items: flex-start; font-family: var(--font-display); font-size: 10px; font-weight: 700; letter-spacing: .1em; line-height: 1.1; white-space: nowrap; }
 .tab-label small { font-family: var(--font-ui); font-size: 9px; letter-spacing: .08em; opacity: .55; font-weight: 400; margin-top: 2px; }
 
 .top-status { display: flex; align-items: center; justify-content: flex-end; gap: 17px; min-width: 0; }
@@ -821,4 +821,39 @@ body.mode-widget .segmented { border-color: #3a3b26; }
   .lower-grid { grid-template-columns: 1fr 280px; }
   .war-panel { flex-basis: 240px; }
   .clock-panel { flex-basis: 160px; }
+}
+
+/* ── Shell v3: multi-module rail + module placeholders ────────────────── */
+.widget-rail { flex: 0 0 34px; gap: 2px; padding: 4px 3px; }
+.widget-tab { height: 24px; gap: 1px; font-size: 5.5px; letter-spacing: .04em; }
+.widget-tab svg { width: 12px; height: 12px; }
+.widget-tab.is-offline svg { opacity: .45; }
+.widget-tab.is-offline span { opacity: .55; }
+
+.widget-stub { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 8px 12px; }
+.widget-stub .stub-kicker { font-family: var(--font-mono); font-size: 5.5px; letter-spacing: .09em; color: var(--dim); }
+.widget-stub .stub-kicker b { color: var(--yellow-mute); }
+.widget-stub .stub-title { font-family: var(--font-display); font-size: 15px; letter-spacing: .02em; color: #f1edd8; }
+.widget-stub .stub-sub { font-family: var(--font-mono); font-size: 5.5px; letter-spacing: .06em; color: var(--muted); }
+
+.stub-view .stub-panel {
+  margin: 12px; padding: 34px; border: 1px dashed #34351f; background: rgba(255,232,26,.02);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; flex: 1;
+}
+.stub-glyph { font-size: 40px; line-height: 1; color: var(--yellow-mute); opacity: .55; }
+.stub-panel .stub-title { font-family: var(--font-display); font-size: 24px; letter-spacing: .05em; color: var(--text); }
+.stub-text { max-width: 560px; font-family: var(--font-ui); font-size: 13px; line-height: 1.85; color: var(--muted); }
+.stub-text code { font-family: var(--font-mono); font-size: 11px; color: var(--yellow-mute); border: 1px solid #34351f; padding: 1px 5px; }
+.stub-meta { font-family: var(--font-mono); font-size: 9px; letter-spacing: .14em; color: var(--dim); }
+.stub-meta b { color: var(--orange); font-weight: 400; }
+/* Six nav tabs need more room than four: drop the decorative index numbers and
+   tighten the status cluster before it can overflow back over the tabs. */
+@media (max-width: 1560px) {
+  .tab-index { display: none; }
+  .tab { min-width: 78px; padding: 0 9px; justify-content: center; }
+  .tab-label { align-items: center; }
+  .top-status { gap: 14px; }
+}
+@media (max-width: 1360px) {
+  .audio-state { display: none; }
 }

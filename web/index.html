@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>HELLDIVERS 2 // TACTICAL COMMAND</title>
   <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body class="mode-widget">
   <div class="scanlines" aria-hidden="true"></div>
@@ -23,8 +23,8 @@
           <svg viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/></svg>
         </div>
         <div>
-          <div class="widget-title">HELLDIVERS <span>2</span></div>
-          <div class="widget-sub">TACTICAL COMMAND // 战术终端</div>
+          <div class="widget-title">TACTICAL COMMAND</div>
+          <div class="widget-sub">MULTI-GAME TERMINAL // 战术终端</div>
         </div>
       </div>
       <div class="widget-head-right">
@@ -45,6 +45,14 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M5 20h14M7 4v4.6L12 12l5-3.4V4M7 20v-4.6L12 12l5 3.4V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
           <span>MO</span>
         </button>
+        <button class="widget-tab" id="wtab-notes" data-wtab="notes" title="游戏备忘录">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8L18 7v13.5H6.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.4 11.2h6M9.4 14.6h6M9.4 7.6h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>备忘</span>
+        </button>
+        <button class="widget-tab" id="wtab-events" data-wtab="events" title="赛事倒计时">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4.2a4 4 0 0 1-8 0z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6H5.2v1.8A3.2 3.2 0 0 0 8.4 11M16 6h2.8v1.8A3.2 3.2 0 0 1 15.6 11M12 12.4v4.4M8.4 20h7.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>赛事</span>
+        </button>
       </nav>
       <section class="widget-pane is-active" id="wpane-clock" data-wpane="clock">
         <div class="widget-nixie" id="widget-nixie" aria-label="桌面挂件时间"></div>
@@ -62,6 +70,20 @@
         <div class="widget-mo-bar"><i id="w-mo-bar" style="width:0%"></i></div>
         <div class="widget-mo-sub"><span id="w-mo-objective">NO ACTIVE ORDER</span><b class="mono" id="w-mo-time">--:--:--</b></div>
       </section>
+      <section class="widget-pane" id="wpane-notes" data-wpane="notes">
+        <div class="widget-stub">
+          <div class="stub-kicker">NOTES MODULE <b>//</b> 备忘录</div>
+          <div class="stub-title" data-stub-title="notes">模块未启用</div>
+          <div class="stub-sub" data-stub-sub="notes">等待接线</div>
+        </div>
+      </section>
+      <section class="widget-pane" id="wpane-events" data-wpane="events">
+        <div class="widget-stub">
+          <div class="stub-kicker">EVENTS MODULE <b>//</b> 赛事</div>
+          <div class="stub-title" data-stub-title="events">模块未启用</div>
+          <div class="stub-sub" data-stub-sub="events">等待接线</div>
+        </div>
+      </section>
     </div>
     <div class="widget-alert" id="w-alert">
       <div class="wa-label">PRIORITY TRANSMISSION // 优先通讯</div>
@@ -75,8 +97,8 @@
         <path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/>
       </svg>
     </div>
-    <div class="boot-title">HELLDIVERS <span>2</span></div>
-    <div class="boot-sub">TACTICAL COMMAND NETWORK // 战术指挥网络</div>
+    <div class="boot-title">TACTICAL <span>COMMAND</span></div>
+    <div class="boot-sub">MULTI-GAME TERMINAL // 多游戏战术终端</div>
     <div class="boot-log" id="boot-log">
       <div>ESTABLISHING UPLINK<span class="boot-dots">...</span></div>
       <div>AUTHENTICATING MINISTRY CREDENTIALS<span class="boot-dots">...</span></div>
@@ -95,16 +117,18 @@
           </svg>
         </div>
         <div class="brand-copy">
-          <div class="brand-title">HELLDIVERS <span>2</span></div>
-          <div class="brand-sub">TACTICAL COMMAND NETWORK <b>//</b> 战术指挥网络</div>
+          <div class="brand-title">TACTICAL COMMAND</div>
+          <div class="brand-sub">MULTI-GAME TERMINAL <b>//</b> 多游戏战术终端</div>
         </div>
       </div>
 
       <nav class="tabs" aria-label="主视图">
         <button class="tab is-active" data-view="command"><span class="tab-index">01</span><span class="tab-label">COMMAND<small>指挥</small></span></button>
-        <button class="tab" data-view="map"><span class="tab-index">02</span><span class="tab-label">GALACTIC MAP<small>银河地图</small></span></button>
-        <button class="tab" data-view="intel"><span class="tab-index">03</span><span class="tab-label">INTEL FEED<small>情报</small></span></button>
+        <button class="tab" data-view="map"><span class="tab-index">02</span><span class="tab-label">MAP<small>银河</small></span></button>
+        <button class="tab" data-view="intel"><span class="tab-index">03</span><span class="tab-label">INTEL<small>情报</small></span></button>
         <button class="tab" data-view="clock"><span class="tab-index">04</span><span class="tab-label">CHRONO<small>时钟</small></span></button>
+        <button class="tab" data-view="notes"><span class="tab-index">05</span><span class="tab-label">NOTES<small>备忘</small></span></button>
+        <button class="tab" data-view="events"><span class="tab-index">06</span><span class="tab-label">EVENTS<small>赛事</small></span></button>
       </nav>
 
       <div class="top-status">
@@ -369,6 +393,38 @@
             <div class="clock-quote">“时间属于民主。浪费时间的，是敌人。”<small>— 超级地球时间管理局</small></div>
           </div>
         </section>
+
+        <section class="view stub-view" id="view-notes" data-view-panel="notes">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">NOTES MODULE <b>//</b> 游戏备忘录</div>
+              <h1>备忘录 <span>NOTES</span></h1>
+            </div>
+            <div class="view-code mono" data-module-state="notes">OFFLINE</div>
+          </div>
+          <div class="stub-panel">
+            <div class="stub-glyph" aria-hidden="true">▤</div>
+            <div class="stub-title" data-stub-title="notes">模块尚未启用</div>
+            <p class="stub-text">游戏备忘录（含赛季倒计时与到期提醒）计划随 1.1.0 版本上线。当前构建只完成了地基与外壳，功能开关 <code>features.notes</code> 仍为关闭。</p>
+            <div class="stub-meta mono">STATUS <b>OFFLINE</b> · SCHEMA <b>v1</b> · SPEC <b>ROADMAP 4.1</b></div>
+          </div>
+        </section>
+
+        <section class="view stub-view" id="view-events" data-view-panel="events">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">EVENTS MODULE <b>//</b> 赛事日程</div>
+              <h1>赛事 <span>EVENTS</span></h1>
+            </div>
+            <div class="view-code mono" data-module-state="events">OFFLINE</div>
+          </div>
+          <div class="stub-panel">
+            <div class="stub-glyph" aria-hidden="true">◆</div>
+            <div class="stub-title" data-stub-title="events">模块尚未启用</div>
+            <p class="stub-text">赛事倒计时（彩虹六号：围攻 + 英雄联盟，北京时间，手动刷新）计划随 1.2.0 版本上线。数据源无需任何 API key。</p>
+            <div class="stub-meta mono">STATUS <b>OFFLINE</b> · SOURCES <b>LOLESPORTS / LIQUIPEDIA</b></div>
+          </div>
+        </section>
       </section>
     </main>
 
@@ -420,6 +476,6 @@
 
   <script src="js/clock.js?v=3"></script>
   <script src="js/map.js?v=6"></script>
-  <script src="js/app.js?v=11"></script>
+  <script src="js/app.js?v=12"></script>
 </body>
 </html>
