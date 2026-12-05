@@ -4,14 +4,14 @@
 )
 $ErrorActionPreference = 'Stop'
 
-$legacyInstall = Join-Path $env:LOCALAPPDATA 'Programs\HelldiversTactical'
-$legacyData = Join-Path $env:LOCALAPPDATA 'HelldiversTactical'
+$legacyInstall = Join-Path $env:LOCALAPPDATA 'Programs\CommanderTerminal'
+$legacyData = Join-Path $env:LOCALAPPDATA 'CommanderTerminal'
 
 if (-not $InstallDir) {
-    if (Test-Path (Join-Path $PSScriptRoot 'HelldiversTactical.exe')) {
+    if (Test-Path (Join-Path $PSScriptRoot 'CommanderTerminal.exe')) {
         $InstallDir = $PSScriptRoot
-    } elseif (Test-Path 'D:\工具\HelldiversTactical\HelldiversTactical.exe') {
-        $InstallDir = 'D:\工具\HelldiversTactical'
+    } elseif (Test-Path 'D:\工具\CommanderTerminal\CommanderTerminal.exe') {
+        $InstallDir = 'D:\工具\CommanderTerminal'
     } else {
         $InstallDir = $legacyInstall
     }
@@ -29,12 +29,12 @@ function Remove-Tree([string]$Path) {
 
 $programs = [Environment]::GetFolderPath('Programs')
 $startup = [Environment]::GetFolderPath('Startup')
-Remove-Shortcut (Join-Path $programs 'Helldivers Tactical Command.lnk')
-Remove-Shortcut (Join-Path $startup 'Helldivers Tactical Command.lnk')
+Remove-Shortcut (Join-Path $programs '司令终端.lnk')
+Remove-Shortcut (Join-Path $startup '司令终端.lnk')
 
-Get-Process -Name 'HelldiversTactical' -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process -Name 'CommanderTerminal','HelldiversTactical' -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-Process -Name 'msedgewebview2' -ErrorAction SilentlyContinue | Where-Object {
-    try { $_.Path -and ($_.Path -like '*HelldiversTactical*') } catch { $false }
+    try { $_.Path -and ($_.Path -like '*CommanderTerminal*') } catch { $false }
 } | Stop-Process -Force
 Start-Sleep -Milliseconds 900
 

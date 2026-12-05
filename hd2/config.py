@@ -9,11 +9,14 @@ from typing import Any
 
 from .util import atomic_write_json, read_json
 
-APP_NAME = "Helldivers Tactical Command"
-APP_NAME_ZH = "绝地潜兵战术指挥终端"
-APP_ID = "HelldiversTactical"
-VERSION = "1.0.0"
-WINDOW_TITLE = "HELLDIVERS 2 // TACTICAL COMMAND"
+APP_NAME = "Commander Terminal"
+APP_NAME_ZH = "司令终端"
+APP_ID = "CommanderTerminal"
+LEGACY_APP_ID = "HelldiversTactical"
+VERSION = "2.0.0"
+# Native window lookups (FindWindowW) and the tray both key off this string,
+# so the title must stay unique per running build.
+WINDOW_TITLE = "司令终端 // COMMANDER TERMINAL"
 
 
 def resource_dir() -> Path:
@@ -48,16 +51,40 @@ def _portable_dir() -> Path | None:
     return None
 
 
+def _migrate_legacy_data(target: Path, legacy: Path) -> None:
+    """Carry user settings across the 1.x -> 司令终端 rename.
+
+    A fresh install has no ``settings.json``; if the previous app left one
+    behind, copy it (plus the alert state) so window position, layer and the
+    selected module survive the rename. Anything already present wins.
+    """
+    try:
+        if target == legacy or (target / "settings.json").exists():
+            return
+        source = legacy / "settings.json"
+        if not source.is_file():
+            return
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "settings.json").write_bytes(source.read_bytes())
+        old_state = legacy / "state" / "alerts.json"
+        if old_state.is_file():
+            state = target / "state"
+            state.mkdir(parents=True, exist_ok=True)
+            (state / "alerts.json").write_bytes(old_state.read_bytes())
+    except OSError:
+        pass
+
+
 def app_data_dir() -> Path:
     """Pick a writable data directory.
 
     Priority: HD2_DATA_DIR, the portable ``userdata`` folder beside a frozen
-    executable, %LOCALAPPDATA%\\HelldiversTactical, then TEMP.  A few locked-down
+    executable, %LOCALAPPDATA%\\CommanderTerminal, then TEMP.  A few locked-down
     Windows sessions deny writes to %LOCALAPPDATA%, so keep falling back rather
     than failing to start.
     """
     candidates: list[Path] = []
-    override = os.environ.get("HD2_DATA_DIR")
+    override = os.environ.get("COMMANDER_DATA_DIR") or os.environ.get("HD2_DATA_DIR")
     if override:
         candidates.append(Path(override))
     portable = _portable_dir()
@@ -65,7 +92,9 @@ def app_data_dir() -> Path:
         candidates.append(portable)
     root = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA")
     if root:
-        candidates.append(Path(root) / APP_ID)
+        primary = Path(root) / APP_ID
+    candidates.append(primary)
+    _migrate_legacy_data(primary, Path(root) / LEGACY_APP_ID)
     candidates.append(Path.home() / f".{APP_ID.lower()}")
     candidates.append(resource_dir() / "userdata")
     candidates.append(Path(os.environ.get("TEMP") or os.environ.get("TMP") or ".") / APP_ID)

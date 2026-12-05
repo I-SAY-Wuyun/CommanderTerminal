@@ -1,0 +1,40 @@
+/* 司令终端 — manual corrections on top of the generated HD2 palette.
+   hd2-legacy.css scopes every rule with [data-program="hd2"], which raises
+   specificity and can beat a base class (e.g. .btn beats .btn-primary). These
+   rules restore the intended legacy look for that small set. */
+
+[data-program="hd2"] .btn {
+  background: #12140c;
+  border-color: var(--line);
+  color: var(--text-2);
+}
+[data-program="hd2"] .btn:hover {
+  background: #1a1d10;
+  border-color: var(--yellow-dim);
+  color: var(--yellow);
+}
+[data-program="hd2"] .btn-primary,
+[data-program="hd2"] .btn-primary:hover {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: #0a0b00;
+}
+[data-program="hd2"] .btn-primary:hover { background: #fff04a; }
+
+/* New-shell elements that postdate the amber palette: give them the legacy
+   frame colours instead of leaving blue chrome inside the HD2 program. */
+[data-program="hd2"] .subnav {
+  background: var(--bg-2);
+  border-bottom-color: var(--line);
+}
+[data-program="hd2"] .subnav-tab {
+  border-bottom-color: transparent;
+  color: var(--muted);
+}
+[data-program="hd2"] .subnav-tab:hover { color: var(--yellow-dim); }
+[data-program="hd2"] .subnav-tab.is-active {
+  color: var(--yellow);
+  border-bottom-color: var(--yellow);
+}
+[data-program="hd2"] .subnav-label { color: var(--dim); }
+[data-program="hd2"] .subnav-hint { color: var(--dim); }

@@ -28,7 +28,7 @@ from . import store
 
 LOG = logging.getLogger(__name__)
 
-USER_AGENT = "HelldiversTactical/1.0 (+desktop widget; contact: local user)"
+USER_AGENT = "CommanderTerminal/1.0 (+desktop widget; contact: local user)"
 DEFAULT_TTL = 600.0
 
 #: (status, body, headers) -> fetcher used by tests to avoid real sockets

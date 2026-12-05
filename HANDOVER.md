@@ -1,7 +1,7 @@
-# Helldivers Tactical Command — 交接文档
+# 司令终端 Commander Terminal — 交接文档
 
 > 交接范围：项目定位、架构、关键实现决策、已知陷阱、构建发布流程、后续可做项。
-> 文档基于 v1.0.0（含“窗口层级 / 背景透明度”设置功能）的最终交付状态编写，并叠加后续的置顶修复、拖动修复、挂件 v2、品牌资源与 M0 地基记录。
+> 文档基于 v1.0.0 的交付状态编写，并叠加置顶/拖动修复、挂件 v2、M0 地基记录，以及 2026-12-05 的产品改名「司令终端 Commander Terminal」与双配色改造（v2.0.0）。
 
 ---
 
@@ -9,21 +9,21 @@
 
 | 项 | 内容 |
 |---|---|
-| 名称 | Helldivers Tactical Command（绝地潜兵战术指挥终端）；v2 外壳对外显示 `TACTICAL COMMAND // 战术终端` |
+| 名称 | 司令终端 Commander Terminal（母产品）；标题栏 `司令终端 // COMMANDER TERMINAL`，标识与目录用 ASCII `CommanderTerminal` |
 | 类型 | Windows 桌面常驻小挂件 + 可展开的战术指挥大窗 |
-| 数据 | 《绝地潜兵 2》银河战争实时数据（MO、行星事件、新闻、DSS、统计）；备忘/赛事模块已预留席次，业务未接线 |
+| 数据 | 母壳三个平级模块：`HD2 战术终端`（MO/行星事件/新闻/DSS/统计）、`赛事倒计时`（占位）、`备忘录`（占位）；后两者地基已铺、业务未接线 |
 | 技术 | Python 3.11 + pywebview（EdgeChromium/WebView2）+ 原生 HTML/CSS/JS；PyInstaller onedir 打包 |
-| 安装位置 | `D:\工具\HelldiversTactical`（便携数据目录 `userdata\`，C 盘仅在开始菜单/启动菜单各留一个 `.lnk`） |
-| 发布方式 | 源码在 GitHub（公开），本地用 `build.ps1` 产出 `dist\HelldiversTactical` 后 `install.ps1` 安装；不把 zip 入库 |
+| 安装位置 | 目标 `D:\工具\CommanderTerminal`（便携数据目录 `userdata\`，C 盘仅在开始菜单/启动菜单各留一个 `.lnk`）；本机当前仍是 1.x 的 `D:\工具\HelldiversTactical`，待重新打包后迁移 |
+| 发布方式 | 源码在 GitHub（公开），本地用 `build.ps1` 产出 `dist\CommanderTerminal` 后 `install.ps1` 安装；不把 zip 入库；仓库拟改名为 `CommanderTerminal`（见 §14） |
 
-核心体验：默认 380×160 挂件贴在屏幕右下角（记住上次位置）→ 点击展开 ≤1440×900 指挥台；父外壳蓝白配色，顶栏是三个平级模块（HD2 战术终端 / 赛事倒计时 / 备忘录），HD2 的四个页面下沉为自己的子导航；小窗左栏 4 个模块 tab（时间 / MO / 备忘 / 赛事，后两个是占位）；不出现在任务栏，可缩进托盘；重大事件只做视觉告警不发声；开机自启。
+核心体验：默认 380×160 挂件贴在屏幕右下角（记住上次位置）→ 点击展开 ≤1440×900 指挥台。母壳蓝白，三个平级模块（HD2 战术终端 / 赛事倒计时 / 备忘录），HD2 的四个页面收在它自己的子导航里。挂件同样是三层：品牌头（司令终端）→ 模块条（HD2 / 赛事 / 备忘）→ 内容区；选中 HD2 时左侧出现 40px 子栏（战况 / 时钟）。HD2 作用域（`data-program="hd2"`）保留 12-01 前的黄黑军规配色，其余一律蓝白。不出现在任务栏，可缩进托盘；重大事件只做视觉告警不发声；开机自启。
 
 ---
 
 ## 2. 目录结构
 
 ```
-HelldiversTactical/
+CommanderTerminal/
 ├─ app.py                 程序入口：窗口、AppController、TrayController、Bridge、CLI
 ├─ hd2/
 │  ├─ api.py              数据抓取 / 归一化 / 双源合并 / 缓存回退（905 行）
@@ -38,7 +38,9 @@ HelldiversTactical/
 │  └─ util.py             阵营表、时间/时长格式化、原子写 JSON（159 行）
 ├─ web/
 │  ├─ index.html          结构：挂件 #widget、大窗 #app（6 视图）、设置弹窗 #settings-modal（481 行）
-│  ├─ css/style.css       蓝白外壳（切角、扫描线；含模块卡/子导航/占位面板），934 行
+│  ├─ css/style.css       蓝白母壳（切角、扫描线）+ `[data-program="hd2"]` 黄黑作用域
+│  ├─ css/hd2-legacy.css  生成物：HD2 旧调色板逐条覆写（勿手改）
+│  ├─ css/hd2-overrides.css  手写修正（按钮 / 子导航等少数规则）
 │  └─ js/
 │     ├─ app.js           状态机、渲染、bridge 调用、设置、模块开关（1080 行）
 │     ├─ map.js           Canvas 银河地图（571 行）
@@ -48,10 +50,10 @@ HelldiversTactical/
 ├─ assets/                icon.ico（多尺寸）/ icon.png（1024，托盘与窗口图标）
 │                         web/favicon.png（256）——图标与内联 SVG 同源，见 6.2 品牌记录
 ├─ docs/                  screenshot-{command,map,clock,alert,widget,widget-mo,widget-notes,notes,events,settings}.png
-├─ packaging/HelldiversTactical.exe.config
+├─ packaging/CommanderTerminal.exe.config
 ├─ pyi_rth_hd2_pythonnet.py   PyInstaller 运行时 hook（pythonnet 修复）
 ├─ build.ps1 / install.ps1 / uninstall.ps1 / 安装.bat / 卸载.bat
-├─ dist/HelldiversTactical/   构建产物
+├─ dist/CommanderTerminal/   构建产物
 └─ release/                   发布 zip 与 staging 目录
 ```
 
@@ -111,7 +113,7 @@ JS 侧另有 15 秒一次的 `pollState()`（`get_state`）用于补偿推送丢
 社区 API 缺少以下两个头会返回 **HTTP 400 `The X-Super-Client and X-Super-Contact headers are required`**：
 
 ```python
-"X-Super-Client": "HelldiversTactical",
+"X-Super-Client": "CommanderTerminal",
 "X-Super-Contact": "local-desktop-app",
 ```
 
@@ -253,7 +255,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 > - **坑 1**：`SetWindowPos(hwnd, HWND_BOTTOM, ...)` 会把 `WS_EX_TOPMOST` 一并清掉，所以“置底 → 置顶”必须先置底再回 `HWND_TOPMOST`，`set_window_zorder()` 里对两种方向都先 `HWND_NOTOPMOST` 再落位。
 > - **坑 2**：“置底 → 通常”不能只发 `HWND_TOP`：实测该窗口 `SetWindowPos(hwnd, HWND_TOP, ...) = 1` 但 `EnumWindows` 下标纹丝不动（`BringWindowToTop` 也一样），因为窗口正贴着桌面层。改成经典写法——先 `HWND_TOPMOST` 再 `HWND_NOTOPMOST`（仅当 `_is_pinned_to_desktop()` 为真时）——“通常”才真正脱离桌面层：下标 280 → 37。
 > - **坑 3**：置底状态下外部（含用户点别的窗口）任何抬升都会被 keeper 在 0.5s 内拉回底层，这是设计行为；调试时若手动 `SetWindowPos` 看到“返回 1 却没效果”，先确认当前是不是 `bottom`。
-> - **坑 4（排查陷阱）**：调试期端口 9223 曾被**上一轮实例遗留的 `msedgewebview2.exe`** 占着，CDP 连到的是已失去 Python 桥的旧页面，点按钮毫无反应，被误判成“三态不生效”。重启前必须 `Stop-Process python3.11,msedgewebview2,HelldiversTactical`，并用 `netstat -ano | findstr :9223` 核对监听 pid 是不是当前 python 进程。
+> - **坑 4（排查陷阱）**：调试期端口 9223 曾被**上一轮实例遗留的 `msedgewebview2.exe`** 占着，CDP 连到的是已失去 Python 桥的旧页面，点按钮毫无反应，被误判成“三态不生效”。重启前必须 `Stop-Process python3.11,msedgewebview2,CommanderTerminal,HelldiversTactical`，并用 `netstat -ano | findstr :9223` 核对监听 pid 是不是当前 python 进程。
 > - 前端：`web/index.html` 里原“窗口置顶”开关行换成 `#setting-zorder`（`role="radiogroup"`，三个 `button.seg`，`data-zorder` 分别是 `bottom`/`normal`/`top`，文案 `置底`/`通常`/`置顶`）；`app.js` 新增 `ZORDER_LABELS`、`applyZorder()`、`setZorder()`（乐观更新 + 失败回滚 toast）；`style.css` 新增 `.segmented/.seg` 样式（小窗字号 7px）。
 > - 实测（源码版 CDP + `EnumWindows` 下标 + exstyle）：启动 `bottom` 下标 262；点“通常” 37，+2s 稳定在 40；点“置底” 280；点“置顶” 9 且 `exstyle=0x90088`；回“通常” 31。keeper：置底时外部强设 `HWND_TOPMOST`，0.15s 后升到 9，1.65s 被拉回 280；通常/置顶时同样抬升不再被压。安装版（md5 `8bdaee6a6b9e2692786cfe0435dd1076`）复测三态与重启恢复（`bottom` 落盘 → 重启后 `aria=bottom`、原生仍在底层）均通过。
 > - 前端版本号升到 `?v=7`。
@@ -335,6 +337,43 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 - 实测（380×160）：`.widget-head` 29、`.wmodbar` 16、`.widget-stage` 378×125 且 `flex-direction: row`、`.wsubrail` 40×110、活动 pane 338×110、`body` 无滚动溢出；展开 1440×900 后模块卡顺序 `hd2/events/notes`、HD2 激活、子导航可见；切到「备忘录」时子导航 `hidden`、`#notes-sources` 2 行（彩虹六号、守望先锋）；模块选择持久化到 `hd2.widgetModule` 生效。
 - 版本号 `?v=17`（结构）→ `?v=18`（类名冲突修复 + build stamp）；`docs/*.png` 全部按蓝白新界面重拍（command / map / clock / events / notes / settings / widget / widget-mo / widget-notes）。
 
+### 6.2.5 改造记录（产品改名「司令终端」+ 双配色作用域，2026-12-05）
+
+用户两次纠正产品定位：
+
+> （m00705）"你可能理解错了一个问题，我是说，这个软件不再是hd2的软件，hd2只是软件下的一个小程序…… 1，我现在需要一个速报挂件程序（和hd2无关） 2，旗下有hd2战术终端、备忘录、赛事倒计时等子程序 3，速报挂件主要程序的配色是蓝白 4，hd2子程序仍然使用老配色"
+
+> （m00709）"母产品叫：司令终端 hd2的配色用12-1之前的 全部改名，包括GitHub"
+
+**命名约定（已落盘）**
+
+| 项 | 值 |
+|---|---|
+| 产品名 | `APP_NAME = "Commander Terminal"` / `APP_NAME_ZH = "司令终端"` |
+| 标识 | `APP_ID = "CommanderTerminal"`；`LEGACY_APP_ID = "HelldiversTactical"`（仅用于迁移旧数据） |
+| 窗口标题 | `WINDOW_TITLE = "司令终端 // COMMANDER TERMINAL"`（`FindWindowW` 依赖该常量） |
+| 版本 | `VERSION = "2.0.0"`（`hd2/__init__.py` 同步） |
+| 单实例 | `MUTEX_NAME = "Local\CommanderTerminal-v1-8D4B21"`（与旧版不再互斥，升级期可并存） |
+| 数据目录 | `COMMANDER_DATA_DIR` → 便携 `userdata/` → `%LOCALAPPDATA%\CommanderTerminal` → …；首次启动从旧目录拷 `settings.json`、`state/`、`alerts.json` |
+| exe / 安装目录 | `CommanderTerminal.exe`、`D:\工具\CommanderTerminal`、开始菜单与启动项 `司令终端.lnk` |
+
+**代码改动**：`hd2/config.py`（常量 + `_migrate_legacy_data`）、`app.py`（标题三处 + 托盘图标名 + mutex）、`hd2/autostart.py`（`SHORTCUT_NAME`）、`hd2/api.py`（`X-Super-Client` / UA → CommanderTerminal）、`hd2/netcache.py`（UA）、`CommanderTerminal.spec`、`packaging/CommanderTerminal.exe.config`、`build.ps1`、`install.ps1` / `uninstall.ps1`（保留 `$legacySources` 以迁移 1.x 的 `%LOCALAPPDATA%\HelldiversTactical` 与旧便携目录）。
+
+**双配色机制**：母壳变量在 `web/css/style.css` 的 `:root`；HD2 子程序通过 `[data-program="hd2"]` 整组覆写 `--bg/--panel/--line/--yellow*/--text*` 回到 12-01 前的值。打标位置在 `web/js/app.js`：`setWidgetModule()` 设 `.widget-stage[data-program]`，`showView()` 与 `applyMode()` 设 `.layout[data-program]`（后者容易漏，漏了展开后左栏会保持蓝白）。
+
+`web/css/hd2-legacy.css` 是**生成物**：`memory/tools/hd2_theme.py` 取 `git show 7daec23^:web/css/style.css` 的旧值对比当前样式表，把「值变了且含颜色」的声明按旧值重新发出，选择器展开为 `[data-program="hd2"] SEL` 与 `SEL[data-program="hd2"]` 两种形式（123 条声明 / 424 行）。作用域抬高了 specificity，个别基础类会被压过（典型：`.btn` 压掉 `.btn-primary` 的黄底），这类修正放 `web/css/hd2-overrides.css`。
+
+**前端版本**：`web/index.html` 的 `?v=` 与 `.widget-build` / `.brand-build` 同步到 `v23`；改 CSS/JS 必须同时升 `?v`，否则 WebView2 拿缓存（本轮踩过：结构改了但页面没变）。
+
+**验证（安装版前端热替换，CDP 9223）**
+
+- HD2 作用域内 `.clock-panel` 背景 `rgb(16,18,12)`、`#view-command` 背景 `rgb(7,8,5)`、正文 `rgb(233,230,209)`；顶栏仍 `rgb(222,233,244)`（蓝白母壳）。
+- HD2 作用域内蓝元素扫描（color / backgroundColor / borderTopColor 满足 `b - r > 35 && b > 90`）返回 `{n: 0}`。
+- `refresh-btn` 修复后 `bg=rgb(255,232,26) col=rgb(10,11,0)`；切到备忘/赛事时 `.layout[data-program]` 为空、`#hd2-subnav hidden=true`、工作区回到蓝白。
+- 截图：`memory/shot-v23-command.png`、`memory/shot-v23-w-hd2.png`、`memory/shot-v23-w-events.png`、`memory/shot-v23-w-notes.png`、`memory/shot-v23-notes.png`、`memory/shot-v23-events.png`。
+
+**未完成**：① 重新 `build.ps1` 产出 `dist\CommanderTerminal` 才能让 Python 侧改名生效（本机跑的还是 12-01 冻结包，日志仍是 `D:\工具\HelldiversTactical\userdata\hd2.db`，截图里 `TERMINAL CONTROL` 仍显示 `V1.0.0`）；② GitHub 仓库改名 `HelldiversTactical` → `CommanderTerminal` 后更新 remote 与 §14；③ 重打包后重拍 `docs/*.png`。
+
 ### 6.3 UI 控件
 
 | 位置 | 控件 |
@@ -364,7 +403,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 ### 7.1 构建
 
 ```powershell
-cd "D:\文档\GitHub\HelldiversTactical"
+cd "D:\文档\GitHub\HelldiversTactical"   # 仓库目录名待 GitHub 改名后再调整
 python -m py_compile app.py hd2/config.py hd2/winflash.py hd2/api.py hd2/alerts.py
 powershell -ExecutionPolicy Bypass -File build.ps1        # 加 -Console 出调试版
 ```
@@ -372,24 +411,24 @@ powershell -ExecutionPolicy Bypass -File build.ps1        # 加 -Console 出调�
 `build.ps1` 实际执行：
 
 ```
---onedir --noconsole --name HelldiversTactical --icon assets\icon.ico
+--onedir --noconsole --name CommanderTerminal --icon assets\icon.ico
 --runtime-hook pyi_rth_hd2_pythonnet.py
 --add-data "web;web" --add-data "data;data" --add-data "assets;assets"
 --collect-all webview --collect-all clr_loader --collect-all pythonnet --collect-all pystray
 ```
 
-随后把 `packaging/HelldiversTactical.exe.config` 复制成 `<name>.exe.config`，并复制 README 和 docs。
+随后把 `packaging/CommanderTerminal.exe.config` 复制成 `<name>.exe.config`，并复制 README 和 docs。
 
 ### 7.2 三个必须知道的打包坑
 
 1. **onefile 不可靠** → 一直用 `--onedir`；onefile 曾报 `Could not create temporary directory`。
 2. **pythonnet 在 D: 盘报错** `Failed to resolve Python.Runtime.Loader.Initialize from ...Python.Runtime.dll`
    → 根因是 .NET 把 D: 判为 remote location 而拒绝 `Assembly.LoadFile`；
-   解决：`HelldiversTactical.exe.config` 内 `<loadFromRemoteSources enabled="true"/>`，
+   解决：`CommanderTerminal.exe.config` 内 `<loadFromRemoteSources enabled="true"/>`，
    再配合 `pyi_rth_hd2_pythonnet.py`（设置 `PYTHONNET_RUNTIME`、解除 MOTW、补 DLL 目录）。
    **exe 与 .exe.config 必须同目录同名前缀。**
 3. **数据目录不可写** → `config.app_data_dir()` 依次尝试 `HD2_DATA_DIR` → 便携目录（frozen 且 exe 同级存在 `userdata/`）
-   → `%LOCALAPPDATA%\HelldiversTactical` → `~/.helldiverstactical` → `<资源目录>/userdata` → `%TEMP%`。
+   → `%LOCALAPPDATA%\CommanderTerminal` → `~/.commanderterminal` → `<资源目录>/userdata` → `%TEMP%`。
    安装脚本会在安装目录下创建 `userdata/`，于是数据天然落在安装盘而不是 C 盘。
 
 ### 7.3 安装/卸载
@@ -399,32 +438,32 @@ powershell -ExecutionPolicy Bypass -File install.ps1              # 需先关闭
 powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 ```
 
-- 安装目录默认 `D:\工具\HelldiversTactical`（无 D 盘时退到 `%LOCALAPPDATA%\Programs\HelldiversTactical`；传入 `-InstallDir` 可覆盖）。
-- 安装时把旧位置 `%LOCALAPPDATA%\Programs\HelldiversTactical` 与旧数据 `%LOCALAPPDATA%\HelldiversTactical` 一并迁移/清除（`robocopy /MOVE`）。
-- 创建开始菜单 `Helldivers Tactical Command.lnk` 与启动目录同名 `.lnk`（开机自启）；**不建桌面图标**。
+- 安装目录默认 `D:\工具\CommanderTerminal`（无 D 盘时退到 `%LOCALAPPDATA%\Programs\CommanderTerminal`；传入 `-InstallDir` 可覆盖）。
+- 安装时把 1.x 的旧位置 `%LOCALAPPDATA%\Programs\HelldiversTactical`、旧数据 `%LOCALAPPDATA%\HelldiversTactical` 与 `D:\工具\HelldiversTactical\userdata` 一并迁移/清除（`robocopy /MOVE`）。
+- 创建开始菜单 `司令终端.lnk` 与启动目录同名 `.lnk`（开机自启）；**不建桌面图标**。
 - **脚本必须是 UTF-8 with BOM**，否则 Windows PowerShell 5.1 读中文会乱码。
 
 ### 7.4 打发布包
 
 ```powershell
-$stage = 'release\HelldiversTactical-v1.0.0'
-# 先建父目录再复制，否则 dist\HelldiversTactical 会被平铺、zip 结构错乱
+$stage = 'release\CommanderTerminal-v2.0.0'
+# 先建父目录再复制，否则 dist\CommanderTerminal 会被平铺、zip 结构错乱
 New-Item -ItemType Directory -Path "$stage\dist" -Force | Out-Null
-Copy-Item 'dist\HelldiversTactical' "$stage\dist" -Recurse -Force
+Copy-Item 'dist\CommanderTerminal' "$stage\dist" -Recurse -Force
 Copy-Item 'docs','packaging' $stage -Recurse -Force
 Copy-Item 'README.md','install.ps1','uninstall.ps1','requirements.txt' $stage -Force
 Get-ChildItem -Filter '*.bat' -File | Copy-Item -Destination $stage -Force
-Compress-Archive -Path "$stage\*" -DestinationPath 'release\HelldiversTactical-v1.0.0-win64.zip' -Force
+Compress-Archive -Path "$stage\*" -DestinationPath 'release\CommanderTerminal-v2.0.0-win64.zip' -Force
 ```
 
-自检要点：zip 内应有 `dist/HelldiversTactical/HelldiversTactical.exe`、`.exe.config`、
+自检要点：zip 内应有 `dist/CommanderTerminal/CommanderTerminal.exe`、`.exe.config`、
 `_internal/web/index.html`（含 `style.css?v=4`、`app.js?v=4`、`settings-modal`）、`docs/screenshot-settings.png`。
 验证：
 
 ```powershell
-Expand-Archive .\release\HelldiversTactical-v1.0.0-win64.zip C:\Temp\HD2ReleaseTest -Force
-C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
-# → Helldivers Tactical Command 1.0.0
+Expand-Archive .\release\CommanderTerminal-v2.0.0-win64.zip C:\Temp\CTReleaseTest -Force
+C:\Temp\CTReleaseTest\dist\CommanderTerminal\CommanderTerminal.exe --version
+# → 司令终端 / Commander Terminal 2.0.0
 ```
 
 ---
@@ -438,7 +477,7 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 | `--install-autostart` / `--remove-autostart` | 手动增删启动项 |
 | `--desktop-shortcut` | 重建桌面快捷方式 |
 
-- 日志：`<安装目录>\userdata\logs\app.log`（便携模式；旧版在 `%LOCALAPPDATA%\HelldiversTactical\logs\app.log`），轮转。
+- 日志：`<安装目录>\userdata\logs\app.log`（便携模式；1.x 在 `%LOCALAPPDATA%\HelldiversTactical\logs\app.log`），轮转。
 - 调试：`set HD2_DEVTOOLS=1` 后启动 → WebView2 调试端口 `9223`，可用 CDP 做
   `HttpClient` + `/json` 列表 + `Runtime.evaluate` / `Page.captureScreenshot` 验证 UI。
 - 本地数据：`cache/snapshot.json`、`state/alerts.json`、`settings.json`、`webview/`（WebView2 profile）。
@@ -449,7 +488,7 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 
 1. **Store 版 Python 会重定向 `%LOCALAPPDATA%`**：用 Python 读到的路径可能是
    `...\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\Local\...`。
-   验证安装版设置请用 PowerShell 读真实路径 `C:\Users\Administrator\AppData\Local\HelldiversTactical\settings.json`。
+   验证安装版设置请用 PowerShell 读真实路径（1.x：`C:\Users\Administrator\AppData\Local\HelldiversTactical\settings.json`；2.x：`…\CommanderTerminal\settings.json`）。
 2. **不要用 pywebview 的 resize/几何 API 在 Bridge 线程改窗口**：会卡死；统一走
    `set_window_geometry()`（`MoveWindow`）。
 3. **Bridge 里不要暴露 `controller` 字段**：pywebview 会递归 introspection 产生大量
@@ -458,7 +497,7 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 5. **CDP 截图可能拿到 resize 前的旧帧**：先等 `set_mode` 完成（约 1–2 秒）再截图。
 6. **社区 API 时好时坏**：超时会自动退避并回退官方源，UI 的 `source` 会在
    `COMMUNITY API` / `ARROWHEAD DIRECT` / `COMPANION RELAY` / `... // CACHE` / `OFFLINE` 之间变化，属预期行为。
-7. **单实例 mutex**：调试新构建前先 `Stop-Process -Name HelldiversTactical`。
+7. **单实例 mutex**：调试新构建前先 `Stop-Process -Name CommanderTerminal,HelldiversTactical`（新 mutex 名 `Local\CommanderTerminal-v1-8D4B21`，与 1.x 不互斥）。
 8. **前端缓存**：改 CSS/JS 记得升 `?v=`。
 
 ---
@@ -479,11 +518,12 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 
 ## 11. 交付状态（交接时）
 
-- 安装版位于 `D:\工具\HelldiversTactical`，widget 模式 **380×160**，无任务栏图标；当前 exe md5 `c3ff3bf97ec6d9d123155cf2cd41cd07`（与 `dist\HelldiversTactical` 一致）。
+- **本机现状**：安装版仍是 1.x 冻结包 `D:\工具\HelldiversTactical\HelldiversTactical.exe`（md5 `c3ff3bf97ec6d9d123155cf2cd41cd07`），前端已被热替换为 v23（品牌已是司令终端），但 Python 侧仍是旧标识（数据仍写 `D:\工具\HelldiversTactical\userdata\hd2.db`，界面版本显示 `V1.0.0`）。
+- **重打包后**：目录应为 `D:\工具\CommanderTerminal`，exe 为 `CommanderTerminal.exe`（`VERSION=2.0.0`），`install.ps1` 会自动把旧 `userdata` 迁过来。
 - 设置基线：`window_zorder: "normal"`、`window_opacity: 100`、`poll_seconds: 60`、`autostart: true`。
-- 开机启动项：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Helldivers Tactical Command.lnk`
-  → `D:\工具\HelldiversTactical\HelldiversTactical.exe`
-- 开始菜单项：`…\Start Menu\Programs\Helldivers Tactical Command.lnk`（同名，指向同一 exe）。
+- 开机启动项（重打包后）：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\司令终端.lnk`
+  → `D:\工具\CommanderTerminal\CommanderTerminal.exe`
+- 开始菜单项：`…\Start Menu\Programs\司令终端.lnk`（同名，指向同一 exe）。
 - 桌面图标：**不创建**（用户明确要求）；卸载脚本也只清开始菜单与启动项。
 - 托盘菜单：打开指挥台 / 收起到桌面挂件 / 窗口层级（置底·通常·置顶）/ 立即刷新 / 退出。
 
@@ -500,6 +540,7 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 - **外壳层级已按用户指令（2026-12-01「HD2 和赛事/备忘平级、父外壳蓝白」）修正**：大窗顶栏改为 3 个平级模块卡，HD2 的四个页面下沉到子导航，外壳整体蓝白，详见 6.2.2。
 - **挂件层级同步（同日第二轮）**：小窗左栏由 4 个平铺 tab（时间/MO/备忘/赛事）改为 3 个模块（HD2/备忘/赛事），HD2 的「战况/时钟」下沉为嵌套子栏 `#wsub`；`?v=16`。
 - **挂件定为三层（2026-12-05）**：顶部横向 `.wmodbar` 模块条 + 仅 HD2 出现的 `.wsubrail` 竖排子栏 + 内容 pane，窗口内可见 `SHELL v18` 版本戳；真机 CDP 实测 380×160 无溢出，`docs/*.png` 按蓝白界面重拍；`?v=18`。附带修掉 `.widget-body` 与 v2 旧样式同名导致 stage 变纵向的 bug，详见 6.2.4。
+- **产品改名与双配色（2026-12-05）**：母产品定名「司令终端 Commander Terminal」，HD2 降为其下的子程序并恢复 12-01 前黄黑配色；Python 标识、打包脚本、安装目录、开始菜单全部改名，前端 `?v=23`。详见 6.2.5。
 - 业务功能（笔记 / 赛事 / 赛季）仍未开工；前端拆分（`core.js/notes.js/events.js`）刻意推迟到有业务代码可搬时再做，避免空壳搬运。
 
 ---
@@ -586,8 +627,9 @@ self.scheduler.start()
 
 ## 14. 版本管理（GitHub 公开仓库）
 
-- 仓库：<https://github.com/I-SAY-Wuyun/HelldiversTactical>（**public**，默认分支 `main`，账号 `I-SAY-Wuyun`）；描述与 topics 已按真理部口吻设置。
+- 仓库：<https://github.com/I-SAY-Wuyun/HelldiversTactical>（**public**，默认分支 `main`，账号 `I-SAY-Wuyun`）；描述与 topics 已按真理部口吻设置。**2026-12-05 起计划改名为 `CommanderTerminal`**（GitHub 改名后旧地址自动 301，需要 `git remote set-url` 到新地址；本机无 `gh`，需用 API token 或在网页端操作）。
 - 本机访问方式：`~/.ssh/config` 把 `github.com` 指到 `ssh.github.com:443`（绕开 TLS SNI 阻断），因此 `git@github.com:...` 可直接用，无需代理常驻。
 - `.gitignore` 排除：`dist/`、`build/`、`release/`（约 130 MB 构建产物）、`__pycache__`、`userdata/`、`*.log`，以及项目根目录下的 `_*.py` / `_*.ps1` 临时调试脚本（用 `/_*.py` 锚定根目录，否则会误伤 `__init__.py`）。
+- **本地记忆永不入库**：`/memory/`、`/.memory/`、`/AGENTS.local.md`、`/HANDOVER.local.md`、`/notes.local.md`、`/.dsh/`（`git check-ignore memory/project-memory.md` 应命中 `.gitignore`）。`memory/` 里放 `project-memory.md`、`session-log.md` 与 `tools/`（CDP 客户端、`hd2_theme.py` 调色板生成器、静态检查、临时快照 `old-style.css`）。
 - 入库内容：源码（`app.py`、`hd2/`、`web/`、`data/`、`tests/`、`packaging/`）、文档（`README.md`、`HANDOVER.md`、`docs/ROADMAP-v2.md`）、10 张截图（含备忘/赛事占位）、打包与安装脚本，共 57 个文件。
-- 发布安装包不放进 git：需要时按 §7 流程 `build.ps1` 重新构建，再把 `dist/HelldiversTactical` 打成 zip 挂到 Release。
+- 发布安装包不放进 git：需要时按 §7 流程 `build.ps1` 重新构建，再把 `dist/CommanderTerminal` 打成 zip 挂到 Release。

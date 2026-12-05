@@ -1,52 +1,44 @@
-# HELLDIVERS 2 // TACTICAL COMMAND
+# 司令终端 // COMMANDER TERMINAL
+
+多程序速报外壳：一个常驻桌面的速报挂件，旗下挂着 `HD2 战术终端`、`赛事倒计时`、`备忘录` 三个平级子程序。母壳是蓝白配色，HD2 子程序保留 2026-12-01 之前的黄黑军规配色——它只是外壳里的一个模块，不是外壳本身。
 
 <p align="center">
-  <img src="docs/screenshot-command.png" alt="战术终端指挥台" width="880">
+  <img src="docs/screenshot-command.png" alt="司令终端 · HD2 战术终端" width="880">
 </p>
-
-> **超级地球真理部 · 公民终端司 // SUPER EARTH MINISTRY OF TRUTH**
-> 本终端已通过真理部认证，获准向公民实时播报银河战争进程。
-> 记住：**管理民主，人人有责；服役，是公民唯一的自由。**
-
-面向 Windows 的《绝地潜兵 2》桌面战术终端：默认以屏幕右下角的**小挂件**待机，不占任务栏、不打断工作；点击即展开为完整指挥台。深色军事终端界面、超级地球宣传语汇、银河战争地图、静默告警与像素辉光管时钟，开机自动上线。
-
-> ⚠ **非官方粉丝作品**，与 Arrowhead Game Studios / Sony 无关。游戏名称与设定版权归其权利人所有；界面、图标与各项美术资源均为本项目自制，未使用游戏原始美术素材。
 
 ---
 
 ## ▚▚ 部署通告 // FIELD BRIEFING
 
-| 项目 | 规格 |
-| --- | --- |
-| 平台 | Windows 10 / 11（WebView2） |
-| 形态 | 无边框桌面挂件 `380 × 160`（最小 `340 × 140`）＋ 展开式指挥台 |
-| 数据 | 社区 API · ArrowHead 官方接口 · Companion 中继，三路自动切换 |
-| 声音 | **全程静默**，不占用音频设备 |
-| 当前版本 | v1.0.0 ＋ v2 外壳（地基与模块入口已落地，备忘录/赛事为占位，见 [路线图](docs/ROADMAP-v2.md)） |
+- **常驻形态**：380×160 无边框挂件，钉在桌面角落；单击展开为 1440×900 指挥台。
+- **三个平级模块**：顶栏是三张模块卡，HD2 的四个页面收在它自己的子导航里。
+- **双配色**：母壳蓝白（`#4cc2ff`），HD2 作用域（`data-program="hd2"`）回到黄黑（`#ffe81a`）。
+- **静默**：所有告警只做视觉提示，不占用声音设备。
+- **单实例**：重复启动只会唤起已有窗口。
 
 ## ▚▚ 挂件与托盘 // THE WIDGET
 
+挂件分三层：品牌头 → 模块条 → 内容区。点 `HD2 战术终端` 时左侧出现 40px 子栏（`战况` / `时钟`），点 `赛事` 或 `备忘` 时子栏自动收起，内容直接占满。
+
 <p align="center">
-  <img src="docs/screenshot-widget.png" alt="桌面挂件 · 时间" width="380">
-  &nbsp;&nbsp;
+  <img src="docs/screenshot-widget.png" alt="桌面挂件 · HD2 时钟" width="380">
   <img src="docs/screenshot-widget-mo.png" alt="桌面挂件 · 重要指令" width="380">
 </p>
 
-- **模块条 + 模块内子栏，一层套一层**：顶部横排「HD2 战术终端 / 赛事 / 备忘」三个平级模块；选中 HD2 时，模块条下方才出现「战况 / 时钟」子栏。战况页是重要指令标题 + 进度条 + 截止倒计时，时钟页是超大像素辉光管时钟 + 日期/星期 + 在线人数。备忘与赛事两个模块尚在排期，点开会显示「模块未启用」的占位通报，不会假装有数据。
-- **窗口层级三档**：置底 / 通常 / 置顶（默认置顶）。置底时窗口沉到所有普通窗口之下，**点击它也不会再浮上来**；任何一档下，它都不会出现在任务栏与 Alt+Tab 列表里。
-- **拖动**：按住左上角六点握把即可移动；展开后按 `MINI` 会**回到原来的位置**，而不是弹回右下角。
-- **记住位置**：挂件停稳的位置会自动写入设置，关闭、关机或被托盘收起后再打开，**直接出现在原地**，不再每次跳回右下角。
-- **收起即入托盘**：点 `×` 或 `Alt+F4` 只隐藏到系统托盘隐藏图标区，不退出进程；首次隐藏会弹一次气泡提示位置。
-- **托盘菜单**：打开指挥台 / 收起到桌面挂件 / 窗口层级（置底·通常·置顶）/ 立即刷新 / 退出。挂件被其他窗口完全压住时，从托盘子菜单也能把层级捞回来。
-- 告警时挂件底部升起红色优先通讯条并轻微闪烁，**不发出任何声音**。
-- 开机自启进入的是挂件模式，不会弹出大窗口。
+<p align="center">
+  <img src="docs/screenshot-widget-notes.png" alt="桌面挂件 · 备忘录模块" width="380">
+</p>
+
+- 拖动顶部握把移动；位置、层级、透明度、当前模块与子页都会记住。
+- 关闭按钮只隐藏到托盘，不退出进程。
+- 托盘菜单：`显示` / `设置` / `退出`。
 
 ## ▚▚ 打开与退出 // ACCESS PROTOCOL
 
-- **从开始菜单打开**：`Win` 键 → 输入 `Helldivers` → 回车。安装脚本只写开始菜单项与开机启动项，**不创建桌面图标**。
+- **从开始菜单打开**：`Win` 键 → 输入 `司令终端` → 回车。安装脚本只写开始菜单项与开机启动项，**不创建桌面图标**。
 - **藏在托盘里时**：单击右下角托盘图标（可能在 `^` 溢出区）即可召回。
 - **真正退出**：托盘菜单 → `退出`。窗口关闭按钮只是收起。
-- ⚠ `build\HelldiversTactical\HelldiversTactical.exe` 是 PyInstaller 的中间产物，旁边没有 `_internal`，双击会报「找不到指定模块」。请使用安装目录的 exe、`dist\HelldiversTactical\HelldiversTactical.exe` 或开始菜单入口。
+- ⚠ `build\CommanderTerminal\CommanderTerminal.exe` 是 PyInstaller 的中间产物，旁边没有 `_internal`，双击会报「找不到指定模块」。请使用安装目录的 exe、`dist\CommanderTerminal\CommanderTerminal.exe` 或开始菜单入口。
 
 ## ▚▚ 指挥台巡礼 // INSPECTION TOUR
 
@@ -58,7 +50,7 @@
 
 ![民主纪元时钟](docs/screenshot-clock.png)
 
-**优先通讯**：新 MO、MO 终局、新行星攻防、银河级事件、战线易手、DSS 换位时，右上角升起红色通讯浮层并闪烁任务栏——依旧静默。
+**优先通讯**：新 MO、MO 终局、新行星攻防、银河级事件、战线易手、DSS 换位时，右上角升起通讯浮层并闪烁任务栏——依旧静默。
 
 ![优先通讯](docs/screenshot-alert.png)
 
@@ -79,7 +71,7 @@
 - **窗口层级**：置底 / 通常 / 置顶。置底适合把挂件钉成桌面背景板；置顶则始终压在其他窗口之上。
 - **背景透明度**：35%–100%，拖动即时预览并自动保存。作用对象是整个无边框窗口（`LWA_ALPHA`），所以背景变通透时文字也会同步变淡。
 
-配置写入安装目录的 `userdata\settings.json`（旧版位于 `%LOCALAPPDATA%\HelldiversTactical\settings.json`，安装时自动迁移）。
+配置写入安装目录的 `userdata\settings.json`（1.x 的旧位置 `%LOCALAPPDATA%\HelldiversTactical\settings.json` 会在首次启动时自动迁移）。
 
 ## ▚▚ 数据链 // DATA UPLINK
 
@@ -96,19 +88,21 @@
 
 ### 方式一：安装包（推荐）
 
-1. 解压 `HelldiversTactical-v1.0.0-win64.zip`。
+1. 解压 `CommanderTerminal-v2.0.0-win64.zip`。
 2. 右键 `安装并开机自启.bat` → 以管理员身份运行。
-3. 安装到 `D:\工具\HelldiversTactical`（无 D 盘时退回 `%LOCALAPPDATA%\Programs\HelldiversTactical`），同时创建**开始菜单项**与开机启动项，**不建桌面图标**。
+3. 安装到 `D:\工具\CommanderTerminal`（无 D 盘时退回 `%LOCALAPPDATA%\Programs\CommanderTerminal`），同时创建**开始菜单项**与开机启动项，**不建桌面图标**。
 4. 启动即出现右下角挂件；用户数据（设置、日志、缓存、WebView2 配置）全部集中在安装目录的 `userdata\`，整个文件夹搬走即可。
 5. 左侧 `TERMINAL CONTROL` 面板可随时开关 `开机自启`。
+
+从 1.x 升级时，安装脚本会把 `%LOCALAPPDATA%\HelldiversTactical` 与 `D:\工具\HelldiversTactical\userdata` 里的设置/缓存迁移过来。
 
 卸载：运行安装目录的 `卸载.bat`，或 `install.ps1 -Uninstall`。
 
 ### 方式二：便携运行
 
-直接双击 `HelldiversTactical\HelldiversTactical.exe`。首次启动在程序目录下创建 `userdata`；若不可写，才退回 `%LOCALAPPDATA%\HelldiversTactical` 或系统临时目录。
+直接双击 `CommanderTerminal\CommanderTerminal.exe`。首次启动在程序目录下创建 `userdata`；若不可写，才退回 `%LOCALAPPDATA%\CommanderTerminal` 或系统临时目录。
 
-> 请保持 `HelldiversTactical.exe`、`HelldiversTactical.exe.config` 与 `_internal` 文件夹同级。`.exe.config` 用于允许 pythonnet 从非主分区加载本地程序集。
+> 请保持 `CommanderTerminal.exe`、`CommanderTerminal.exe.config` 与 `_internal` 文件夹同级。`.exe.config` 用于允许 pythonnet 从非主分区加载本地程序集。
 
 ## ▚▚ 快捷键 // CONTROLS
 
@@ -116,7 +110,8 @@
 | --- | --- |
 | 单击挂件 | 展开指挥台 |
 | 拖动挂件握把 | 移动挂件 |
-| `1` / `2` / `3` / `4` | 指挥台 / 银河地图 / 情报 / 时钟 |
+| `1` / `2` / `3` / `4` | HD2 模块内：战况 / 银河地图 / 情报 / 时钟 |
+| `5` / `6` | 切到赛事倒计时 / 备忘录模块 |
 | `R` | 立即刷新 |
 | `Esc` | 关闭设置 / 当前告警 |
 | 滚轮 / 拖拽 / 双击 | 地图缩放 / 平移 / 复位 |
@@ -141,22 +136,23 @@ Python 3.11 · pywebview 6（WebView2 / winforms）· ctypes 直调 User32 / Dwm
 
 - 窗口能力全部走原生 Win32：无边框、隐藏任务栏、DPI 感知、整窗透明度（`LWA_ALPHA`）、窗口层级与「置底保持」看护线程、任务栏闪烁。
 - 前端零依赖：像素辉光管字形是手写 5×7 点阵 + CSS 辉光，银河地图是 Canvas 手绘。
-- v2 地基（M0）已落地：SQLite 存储、单线程调度器、带限速/ETag/退避的 HTTP 层、多游戏模块注册表；外壳为蓝白配色，顶栏 3 个平级模块（HD2 战术终端 / 赛事倒计时 / 备忘录），备忘、赛事目前是受开关控制的占位页。备忘录、赛事、赛季倒计时尚未开工，见 [docs/ROADMAP-v2.md](docs/ROADMAP-v2.md)。
+- **双主题机制**：母壳变量在 `web/css/style.css` 的 `:root`；HD2 子程序用 `[data-program="hd2"]` 作用域整组覆写回旧配色。`web/css/hd2-legacy.css` 由 `memory/tools/hd2_theme.py` 对比 12-01 前的样式表自动生成，`hd2-overrides.css` 放少量手写修正。改主题时先改母壳变量，再跑一次生成器。
+- v2 地基已落地：SQLite 存储、单线程调度器、带限速/ETag/退避的 HTTP 层、多游戏模块注册表。备忘录、赛事、赛季倒计时尚未开工，见 [docs/ROADMAP-v2.md](docs/ROADMAP-v2.md)。
 
 ## ▚▚ 编制目录 // MANIFEST
 
 ```
 app.py                      应用入口 / pywebview 控制器 / 托盘 / JS Bridge
-hd2/api.py                  三路数据源、归一化、缓存
+hd2/api.py                  三路数据源、归一化、缓存（HD2 子程序）
 hd2/alerts.py               静默告警状态机
 hd2/autostart.py            Windows 启动文件夹快捷方式
-hd2/config.py               路径、设置、旧配置迁移
+hd2/config.py               产品标识、路径、设置、旧数据迁移
 hd2/winflash.py             Win32 窗口几何 / 窗口层级 / 透明度 / 托盘闪烁
 hd2/store.py                SQLite 地基（WAL，schema v1）
 hd2/scheduler.py            单线程任务调度（间隔 + 指数退避）
 hd2/netcache.py             带限速 / ETag / 退避的 HTTP 缓存
 hd2/modules/                多游戏模块注册表 + 绝地潜兵 2 适配器
-web/                        HTML / CSS / JS 前端
+web/                        HTML / CSS / JS 前端（style.css + hd2-legacy.css + hd2-overrides.css）
 data/planets.json           281 个星球静态资料（含简中名）
 data/games.json             游戏注册表（hd2 / r6 / lol / ow2）
 data/fallback_snapshot.json 内置离线快照
@@ -173,7 +169,7 @@ dist/, build/, release/     构建产物（不入库）
 ```powershell
 python -m pip install -r requirements.txt
 python app.py                              # 源码方式启动
-python -m unittest discover -s tests -t .  # 单元测试（22 例）
+python -m unittest discover -s tests -t .  # 单元测试
 ```
 
 调试 WebView（Chrome DevTools Protocol）：
@@ -181,21 +177,16 @@ python -m unittest discover -s tests -t .  # 单元测试（22 例）
 ```powershell
 $env:HD2_DEVTOOLS = '1'
 python app.py       # http://127.0.0.1:9223/json
+# 也可以对冻结版调试：
+$env:HD2_DEVTOOLS = '1'; .\CommanderTerminal\CommanderTerminal.exe
 ```
 
-打包与安装：
-
-```powershell
-.\build.ps1        # PyInstaller --onedir，产物在 dist\HelldiversTactical
-.\install.ps1      # 复制到 D:\工具\HelldiversTactical（-InstallDir 可改）并建开始菜单/启动项
-```
-
-> 重新打包前请先退出正在运行的应用，否则 PyInstaller 会因 exe 被占用而清理 dist 失败。
+> 改前端后记得升 `web/index.html` 里的 `?v=` 与 `.widget-build` / `.brand-build` 版本号，否则 WebView2 会继续用缓存；挂件和指挥台都靠它判断新旧。
 
 ## ▚▚ 公民问答 // FAQ
 
 **启动时窗口一闪而过？**
-查看 `userdata\logs\app.log`。若提示 `Python.Runtime.Loader.Initialize`，确认 `HelldiversTactical.exe.config` 与 exe 同级。
+查看 `userdata\logs\app.log`。若提示 `Python.Runtime.Loader.Initialize`，确认 `CommanderTerminal.exe.config` 与 exe 同级。
 
 **数据一直显示 `CACHE` / `ARCHIVE`？**
 网络环境可能阻断了社区或官方接口。应用会保留最近快照并明确标注，悬停 `UPLINK` 可查看原因。
@@ -203,8 +194,11 @@ python app.py       # http://127.0.0.1:9223/json
 **告警没有弹出？**
 左侧 `事件告警` 需为 ON；首次运行只建立基线。所有告警都是静默的，请留意任务栏闪烁与右上角通讯浮层。
 
+**为什么 HD2 页面是黄黑色，别处是蓝白色？**
+这是设计：蓝白是司令终端母壳，黄黑是 HD2 子程序自己的军规配色。切到赛事/备忘模块时整个工作区会回到蓝白。
+
 **开机没有自启？**
-检查 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Helldivers Tactical Command.lnk`，或在应用内关闭再开启一次 `开机自启`。
+检查 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\司令终端.lnk`，或在应用内关闭再开启一次 `开机自启`。
 
 **任务栏里找不到它？**
 预期行为。它是无边框工具窗口，入口只有右下角挂件与托盘隐藏图标区。

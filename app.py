@@ -1,4 +1,4 @@
-"""Helldivers Tactical Command - desktop entry point."""
+"""司令终端 / Commander Terminal - desktop entry point."""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +21,7 @@ from hd2.api import LiveDataService, SourceError, _empty_snapshot
 from hd2.config import (
     APP_ID,
     APP_NAME,
+    APP_NAME_ZH,
     LOG_DIR,
     RESOURCE_DIR,
     USER_DIR,
@@ -60,7 +61,7 @@ except Exception:  # pragma: no cover - tray is optional
     PILImage = None
 
 LOG = logging.getLogger("hd2")
-MUTEX_NAME = "Local\\HD2TacticalCommand-v1-8D4B21"
+MUTEX_NAME = "Local\\CommanderTerminal-v1-8D4B21"
 WIDGET_W, WIDGET_H = 380, 160
 WIDGET_MIN_W, WIDGET_MIN_H = 340, 140  # keep in sync with webview min_size
 EXPANDED_MAX_W, EXPANDED_MAX_H = 1440, 900
@@ -308,7 +309,7 @@ class AppController:
                 if self.tray:
                     self.tray.notify(
                         "已收起到系统托盘。单击托盘图标即可重新打开",
-                        "HELLDIVERS 2 // TACTICAL COMMAND",
+                        WINDOW_TITLE,
                     )
             except Exception:  # noqa: BLE001
                 pass
@@ -479,7 +480,7 @@ class TrayController:
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("退出", lambda: self._dispatch("quit")),
         )
-        self.icon = pystray.Icon("HelldiversTactical", image, "HELLDIVERS 2 // TACTICAL COMMAND", menu)
+        self.icon = pystray.Icon(APP_ID, image, WINDOW_TITLE, menu)
         self._thread = threading.Thread(target=self._run, name="hd2-tray", daemon=True)
         self._thread.start()
         LOG.info("Tray icon started")
@@ -498,7 +499,7 @@ class TrayController:
             return "top"
         return value if value in {"bottom", "normal", "top"} else "top"
 
-    def notify(self, message: str, title: str = "HELLDIVERS 2 // TACTICAL COMMAND") -> None:
+    def notify(self, message: str, title: str = WINDOW_TITLE) -> None:
         """Show a tray balloon; no-op when the tray is unavailable."""
         try:
             if self.icon:
@@ -686,7 +687,7 @@ def _handle_cli() -> int | None:
     parser.add_argument("--version", action="store_true")
     args = parser.parse_args()
     if args.version:
-        print(f"{APP_NAME} {VERSION}")
+        print(f"{APP_NAME_ZH} / {APP_NAME} {VERSION}")
         return 0
     if args.dump_state:
         return _dump_state(args.dump_state)

@@ -1,4 +1,4 @@
-"""Shared helpers for the Helldivers Tactical Command app."""
+"""Shared helpers for the Commander Terminal app."""
 from __future__ import annotations
 
 import datetime as _dt

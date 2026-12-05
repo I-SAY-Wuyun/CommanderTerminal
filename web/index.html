@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>HELLDIVERS 2 // TACTICAL COMMAND</title>
+  <title>司令终端 // COMMANDER TERMINAL</title>
   <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=23">
+  <link rel="stylesheet" href="css/hd2-legacy.css?v=23">
+  <link rel="stylesheet" href="css/hd2-overrides.css?v=23">
 </head>
 <body class="mode-widget">
   <div class="scanlines" aria-hidden="true"></div>
@@ -23,8 +25,8 @@
           <svg viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/></svg>
         </div>
         <div>
-          <div class="widget-title">TACTICAL COMMAND</div>
-          <div class="widget-sub">MULTI-GAME TERMINAL // 战术终端 <i class="widget-build">v18</i></div>
+          <div class="widget-title">司令终端</div>
+          <div class="widget-sub">COMMANDER TERMINAL // 多程序速报 <i class="widget-build">v23</i></div>
         </div>
       </div>
       <div class="widget-head-right">
@@ -46,7 +48,7 @@
           <button class="wsub-tab is-active" data-wsub="mo" title="重要指令">战况</button>
           <button class="wsub-tab" data-wsub="clock" title="时间">时钟</button>
         </nav>
-        <section class="widget-pane" id="wpane-clock" data-wpane="clock">
+        <section class="widget-pane" id="wpane-clock" data-wpane="clock" data-program="hd2">
           <div class="widget-nixie" id="widget-nixie" aria-label="桌面挂件时间"></div>
           <div class="widget-clock-foot">
             <div class="widget-date-block">
@@ -56,7 +58,7 @@
             <div class="widget-players"><b id="w-players">--</b> HELLDIVERS</div>
           </div>
         </section>
-        <section class="widget-pane is-active" id="wpane-mo" data-wpane="mo">
+        <section class="widget-pane is-active" id="wpane-mo" data-wpane="mo" data-program="hd2">
           <div class="widget-mo-head"><span>MAJOR ORDER // 重要指令</span><b id="w-mo-progress">0%</b></div>
           <div class="widget-mo-title" id="w-mo-title">等待最高指挥部指令</div>
           <div class="widget-mo-bar"><i id="w-mo-bar" style="width:0%"></i></div>
@@ -90,8 +92,8 @@
         <path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/>
       </svg>
     </div>
-    <div class="boot-title">TACTICAL <span>COMMAND</span></div>
-    <div class="boot-sub">MULTI-GAME TERMINAL // 多游戏战术终端</div>
+    <div class="boot-title">司令<span>终端</span></div>
+    <div class="boot-sub">COMMANDER TERMINAL // 多程序速报外壳</div>
     <div class="boot-log" id="boot-log">
       <div>ESTABLISHING UPLINK<span class="boot-dots">...</span></div>
       <div>AUTHENTICATING MINISTRY CREDENTIALS<span class="boot-dots">...</span></div>
@@ -110,8 +112,8 @@
           </svg>
         </div>
         <div class="brand-copy">
-          <div class="brand-title">TACTICAL COMMAND</div>
-          <div class="brand-sub">MULTI-GAME TERMINAL <b>//</b> 多游戏战术终端 <i class="brand-build">v18</i></div>
+          <div class="brand-title">司令终端</div>
+          <div class="brand-sub">COMMANDER TERMINAL <b>//</b> 多程序速报外壳 <i class="brand-build">v23</i></div>
         </div>
       </div>
 
@@ -161,7 +163,7 @@
       <div class="ticker-code mono" id="ticker-code">SE-NET / 07</div>
     </div>
 
-    <div class="subnav" id="hd2-subnav" aria-label="HD2 战术终端页">
+    <div class="subnav" id="hd2-subnav" data-program="hd2" aria-label="HD2 战术终端页">
       <span class="subnav-label mono">HD2 // 战术终端</span>
       <div class="subnav-tabs">
         <button class="subnav-tab is-active" data-view="command">01 战况</button>
@@ -245,7 +247,7 @@
       </aside>
 
       <section class="workspace">
-        <section class="view is-active" id="view-command" data-view-panel="command">
+        <section class="view is-active" id="view-command" data-view-panel="command" data-program="hd2">
           <div class="view-head">
             <div>
               <div class="eyebrow">STRATEGIC OVERVIEW <b>//</b> 战略总览</div>
@@ -311,7 +313,7 @@
           </div>
         </section>
 
-        <section class="view map-view" id="view-map" data-view-panel="map">
+        <section class="view map-view" id="view-map" data-view-panel="map" data-program="hd2">
           <div class="map-stage" id="map-stage">
             <canvas id="galaxy-map"></canvas>
             <div class="map-top">
@@ -345,7 +347,7 @@
           </div>
         </section>
 
-        <section class="view" id="view-intel" data-view-panel="intel">
+        <section class="view" id="view-intel" data-view-panel="intel" data-program="hd2">
           <div class="view-head">
             <div>
               <div class="eyebrow">INTELLIGENCE ARCHIVE <b>//</b> 情报档案</div>
@@ -379,7 +381,7 @@
           </div>
         </section>
 
-        <section class="view clock-view" id="view-clock" data-view-panel="clock">
+        <section class="view clock-view" id="view-clock" data-view-panel="clock" data-program="hd2">
           <div class="view-head">
             <div>
               <div class="eyebrow">SUPER EARTH STANDARD TIME <b>//</b> 超级地球标准时间</div>
@@ -488,6 +490,6 @@
 
   <script src="js/clock.js?v=3"></script>
   <script src="js/map.js?v=6"></script>
-  <script src="js/app.js?v=18"></script>
+  <script src="js/app.js?v=23"></script>
 </body>
 </html>

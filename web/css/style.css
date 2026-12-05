@@ -932,3 +932,44 @@ body.mode-widget .segmented { border-color: #203a54; }
   .mod-state { font-size: 6.5px; }
   .source-meta { display: none; }
 }
+
+/* ================= 司令终端 shell =================
+   The product shell is blue/white; HD2 is one sub-program and keeps its
+   pre-2026-12 amber/black palette. Surfaces tagged data-program="hd2"
+   (HD2 views, the HD2 widget panes and the widget stage while HD2 is active)
+   simply re-point the palette variables, so markup stays single-theme. */
+[data-program="hd2"] {
+  --bg: #070805;
+  --bg-2: #0b0c08;
+  --panel: #10120c;
+  --panel-2: #14160f;
+  --panel-3: #191b12;
+  --line: #34351f;
+  --line-bright: #5b5a2b;
+  --yellow: #ffe81a;
+  --yellow-2: #f4d900;
+  --yellow-dim: #a99b19;
+  --yellow-mute: #6b6420;
+  --blue: #ffe81a;
+  --blue-2: #f4d900;
+  --blue-dim: #a99b19;
+  --blue-mute: #6b6420;
+  --ice: #f7f3d6;
+  --text: #e9e6d1;
+  --text-2: #b9b69f;
+  --muted: #8b8a71;
+  --dim: #5d5d4b;
+  background-color: var(--bg);
+  color: var(--text);
+}
+.widget-stage[data-program="hd2"] { background: var(--bg); }
+[data-program="hd2"] .wsubrail {
+  border-right-color: var(--line);
+  background: linear-gradient(180deg, rgba(255,232,26,.04), rgba(0,0,0,.25));
+}
+[data-program="hd2"] .wsub-tab { color: var(--dim); }
+[data-program="hd2"] .wsub-tab:hover { color: var(--yellow-dim); border-color: var(--line-bright); }
+[data-program="hd2"] .wsub-tab.is-active { color: var(--yellow); background: rgba(255,232,26,.08); border-left-color: var(--yellow); }
+[data-program="hd2"] .panel,
+[data-program="hd2"] .card,
+[data-program="hd2"] .widget-pane { background: var(--panel); border-color: var(--line); }

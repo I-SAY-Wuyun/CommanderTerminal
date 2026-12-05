@@ -43,7 +43,7 @@ COMMUNITY_BASE = "https://api.helldivers2.dev/api/v1"
 OFFICIAL_BASE = "https://api.live.prod.thehelldiversgame.com/api"
 COMPANION_URL = "https://helldiverscompanion.com/api/hell-divers-2-api/get-api-data-live"
 
-USER_AGENT = "HelldiversTactical/1.0 (+desktop companion; contact: local user)"
+USER_AGENT = "CommanderTerminal/1.0 (+desktop companion; contact: local user)"
 
 
 class SourceError(RuntimeError):
@@ -69,7 +69,7 @@ def http_json(url: str, timeout: float = 10.0, attempts: int = 1) -> Any:
         "Accept-Language": "zh-Hans, zh-Hant;q=0.9, en-US;q=0.8",
         "Accept-Encoding": "gzip, deflate",
         "Cache-Control": "no-cache",
-        "X-Super-Client": "HelldiversTactical",
+        "X-Super-Client": "CommanderTerminal",
         "X-Super-Contact": "local-desktop-app",
     }
     last_error: Exception | None = None

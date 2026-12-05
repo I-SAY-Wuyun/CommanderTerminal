@@ -6,9 +6,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .config import APP_NAME, APP_ID, RESOURCE_DIR, WINDOW_TITLE
+from .config import APP_NAME, APP_NAME_ZH, APP_ID, RESOURCE_DIR, WINDOW_TITLE
 
-SHORTCUT_NAME = "Helldivers Tactical Command.lnk"
+SHORTCUT_NAME = "司令终端.lnk"
 
 
 def _startup_dir() -> Path:
@@ -100,7 +100,7 @@ def disable() -> bool:
 
 def create_desktop_shortcut() -> bool:
     path = desktop_shortcut()
-    _make_shortcut(path, f"{APP_NAME} - 绝地潜兵战术指挥终端")
+    _make_shortcut(path, f"{APP_NAME_ZH} - {APP_NAME}")
     return path.exists()
 
 

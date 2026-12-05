@@ -1,10 +1,10 @@
-param(
+﻿param(
     [switch]$Console
 )
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-$name = if ($Console) { 'HelldiversTacticalDebug' } else { 'HelldiversTactical' }
+$name = if ($Console) { 'CommanderTerminalDebug' } else { 'CommanderTerminal' }
 $windowed = if ($Console) { '--console' } else { '--noconsole' }
 
 python -m PyInstaller --noconfirm --clean --onedir $windowed `
@@ -18,7 +18,7 @@ python -m PyInstaller --noconfirm --clean --onedir $windowed `
     app.py
 
 $out = Join-Path 'dist' $name
-Copy-Item 'packaging\HelldiversTactical.exe.config' (Join-Path $out "$name.exe.config") -Force
+Copy-Item 'packaging\CommanderTerminal.exe.config' (Join-Path $out "$name.exe.config") -Force
 Copy-Item 'README.md' $out -Force
 if (Test-Path 'docs') { Copy-Item 'docs' (Join-Path $out 'docs') -Recurse -Force }
 Write-Host "Built: $out"

@@ -1,2 +1,2 @@
-"""Helldivers Tactical Command backend package."""
-__version__ = "1.0.0"
+"""Commander Terminal backend package (HD2 is one of its sub-programs)."""
+__version__ = "2.0.0"

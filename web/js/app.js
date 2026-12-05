@@ -180,6 +180,8 @@
     document.body.classList.toggle('mode-widget', !expanded);
     $('#widget').classList.toggle('is-hidden', expanded);
     $('#app').classList.toggle('is-hidden', !expanded);
+    const layout = $('.layout');
+    if (layout) layout.dataset.program = VIEW_MODULE[APP.activeView] === 'hd2' ? 'hd2' : '';
     if (expanded && APP.map) {
       setTimeout(() => APP.map.setVisible(APP.activeView === 'map'), 80);
     }
@@ -335,6 +337,10 @@
     $$('.subnav-tab').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.view === name));
     const subnav = $('#hd2-subnav');
     if (subnav) subnav.hidden = module !== 'hd2';
+    // Everything below the parent chrome belongs to the active program, so the
+    // whole workspace (rail + views) switches palette with it.
+    const layout = $('.layout');
+    if (layout) layout.dataset.program = module === 'hd2' ? 'hd2' : '';
     $$('[data-view-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.viewPanel === name));
     if (name === 'map' && APP.map) {
       setTimeout(() => APP.map.setVisible(true), 50);
@@ -499,6 +505,9 @@
     $$('.wmod').forEach((el) => el.classList.toggle('is-active', el.dataset.wmod === mod));
     const sub = $('#wsub');
     if (sub) sub.hidden = mod !== 'hd2';
+    // The shell is 司令终端 (blue/white); HD2 carries its own legacy palette.
+    const stage = $('.widget-stage');
+    if (stage) stage.dataset.program = mod === 'hd2' ? 'hd2' : '';
     setWidgetPane(mod === 'hd2' ? APP.widgetPane : mod, false);
     if (persist) {
       try { localStorage.setItem('hd2.widgetModule', mod); } catch (err) { /* storage may be unavailable */ }
