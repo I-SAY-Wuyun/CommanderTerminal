@@ -265,11 +265,11 @@
     $('#widget-expand').addEventListener('click', (event) => { event.stopPropagation(); expandApp(); });
     $('#widget-hide').addEventListener('click', (event) => { event.stopPropagation(); callApi('hide_to_tray').catch(() => {}); });
     $('#widget-refresh').addEventListener('dblclick', (event) => event.stopPropagation());
-    $$('.widget-tab').forEach((tab) => tab.addEventListener('click', (event) => {
+    $$('.wmod').forEach((tab) => tab.addEventListener('click', (event) => {
       event.stopPropagation();
       setWidgetModule(tab.dataset.wmod, true);
     }));
-    $$('.widget-subtab').forEach((tab) => tab.addEventListener('click', (event) => {
+    $$('.wsub-tab').forEach((tab) => tab.addEventListener('click', (event) => {
       event.stopPropagation();
       setWidgetPane(tab.dataset.wsub, true);
     }));
@@ -496,7 +496,7 @@
   function setWidgetModule(name, persist) {
     const mod = WIDGET_MODULES.indexOf(name) >= 0 ? name : 'hd2';
     APP.widgetModule = mod;
-    $$('.widget-tab').forEach((el) => el.classList.toggle('is-active', el.dataset.wmod === mod));
+    $$('.wmod').forEach((el) => el.classList.toggle('is-active', el.dataset.wmod === mod));
     const sub = $('#wsub');
     if (sub) sub.hidden = mod !== 'hd2';
     setWidgetPane(mod === 'hd2' ? APP.widgetPane : mod, false);
@@ -509,7 +509,7 @@
     const pane = WIDGET_PANES.indexOf(name) >= 0 ? name : 'mo';
     APP.widgetPane = pane;
     const active = APP.widgetModule === 'hd2' ? pane : APP.widgetModule;
-    $$('.widget-subtab').forEach((el) => el.classList.toggle('is-active', el.dataset.wsub === pane));
+    $$('.wsub-tab').forEach((el) => el.classList.toggle('is-active', el.dataset.wsub === pane));
     $$('.widget-pane').forEach((el) => el.classList.toggle('is-active', el.dataset.wpane === active));
     if (persist) {
       try { localStorage.setItem('hd2.widgetPane', pane); } catch (err) { /* storage may be unavailable */ }

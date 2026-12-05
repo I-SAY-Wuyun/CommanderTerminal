@@ -324,27 +324,37 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 - CSS：`.widget-tab` 高度 24→22px 以容纳子栏；新增 `.widget-subtabs`（左缩进 + 竖线，示意嵌套）与 `.widget-subtab` 三条状态。
 - 版本号 `?v=16`；`memory/tools/static_check.py` 增加挂件结构校验（3 个模块顺序、2 个子页、无 `data-wtab` 残留、`#wsub` 存在）。
 
-**未验证**：本会话无 GUI（Store 版 Python 缺 pywebview/pillow/pystray，沙箱内 pip 与 headless Edge 均不可用），以上仅通过静态检查与 `node --check`。
+### 6.2.4 改造记录（挂件改为三层：模块条 + 模块内子栏，2026-12-05）
+
+用户两次截图反馈「框架没用生效」「备忘录和赛事都还在 dh2 面板下」，根因有两个：一是当时打开的是 `D:\工具\HelldiversTactical\HelldiversTactical.exe`（mtime 2026-12-01 18:40 的冻结包，前端在 `_internal/web/` 里）；二是挂件左栏仍是竖排 4 个平铺 tab，视觉上备忘/赛事确实像是 HD2 的子项。
+
+- 最终结构（三层）：`.widget-head`（hazard 条 + 品牌 + 窗口按钮，29px）→ `.wmodbar`（16px，`.wmod` 三格：`HD2 战术终端` / `EVENTS 赛事` / `NOTES 备忘`，激活项蓝色下划线、离线项 `.is-offline`）→ `.widget-stage`（`flex-direction: row`）→ `.wsubrail`（40px 竖排 `.wsub-tab` 战况/时钟，仅 HD2 激活时显示，`#wsub[hidden]`）+ `.widget-pane`。这样「备忘/赛事」与「HD2」同处一条模块条，HD2 的 战况/时钟 缩进成模块内子栏，层级一眼可读。
+- **踩坑（重要）**：新容器原名 `.widget-body`，与 v2 时代的 `.widget-body { flex:1; display:flex; flex-direction:column; padding:7px 11px 6px; }` 同名冲突，stage 被撑成纵向、子栏满宽 378px。改名 `.widget-stage` 解决。另：同 URL 的 CSS 会被 WebView2 缓存，只改文件不升 `?v=` 会看到旧布局（本次 17→18 才生效）。
+- 版本标识：挂件 `.widget-sub` 与指挥台 `.brand-sub` 末尾加 `<i class="widget-build">v18</i>` / `<i class="brand-build">v18</i>`，用户可直接目视确认加载的是新前端；`memory/tools/static_check.py` 同时校验 build stamp 与 `?v=` 一致。
+- 真机验证方法（可复用）：把仓库 `web/` 与 `data/games.json` 热替换进 `D:\工具\HelldiversTactical\_internal\`（先备份 `web.backup-<ts>`），`Stop-Process` 旧实例后用 `HD2_DEVTOOLS=1 ./HelldiversTactical.exe` 启动，CDP 9223 即可截图/量尺寸；只读预览用 `robocopy` 复制出 `D:\工具\HelldiversTactical-preview`（`cp -r` 会因文件占用失败）。
+- 实测（380×160）：`.widget-head` 29、`.wmodbar` 16、`.widget-stage` 378×125 且 `flex-direction: row`、`.wsubrail` 40×110、活动 pane 338×110、`body` 无滚动溢出；展开 1440×900 后模块卡顺序 `hd2/events/notes`、HD2 激活、子导航可见；切到「备忘录」时子导航 `hidden`、`#notes-sources` 2 行（彩虹六号、守望先锋）；模块选择持久化到 `hd2.widgetModule` 生效。
+- 版本号 `?v=17`（结构）→ `?v=18`（类名冲突修复 + build stamp）；`docs/*.png` 全部按蓝白新界面重拍（command / map / clock / events / notes / settings / widget / widget-mo / widget-notes）。
 
 ### 6.3 UI 控件
 
 | 位置 | 控件 |
 |---|---|
 | 小窗 header | `↻` 刷新 · `⚙` 设置 · `⛶` 放大 · `×` 隐藏到托盘 |
-| 小窗左栏 | `时间`（辉光管时钟，默认）· `MO`（重要指令简报）· `备忘` · `赛事` 四个标签，点击切面板；后两个未接线时带 `is-offline` 并显示占位通报 |
+| 小窗模块条 | 横向三格 `HD2 战术终端`（默认）· `EVENTS 赛事` · `NOTES 备忘`，点击切模块；后两个未接线时带 `is-offline` 显示占位通报 |
+| 小窗 HD2 子栏 | 模块条之下竖排 `战况`（MO 简报，默认）· `时钟`（辉光管）；仅在 HD2 模块显示 |
 | 大窗模块卡 | `HD2 战术终端`（ONLINE）· `赛事倒计时` · `备忘录`（后两个 `STANDBY`，`features` 打开后变 `READY`） |
 | HD2 子导航 | `01 战况` · `02 银河图` · `03 情报` · `04 时钟`；切到赛事/备忘录时整条隐藏 |
 | 大窗顶栏 | `MINI` 收回小窗 · `⚙` 设置 · `×` 隐藏 |
 | 设置弹窗 | 窗口层级三段按钮（`置底` / `通常` / `置顶`，`role=radiogroup`）、背景透明度滑块（35%–100%，`input` 60ms 防抖） |
 
 - 设置弹窗挂在 `<body>` 下（不在 `#app` 内），所以 widget 模式也能显示；`z-index` 980。
-- 小窗内容区约 342px 宽（380 − 38px 标签栏）；rail 实际 34px + 边框。v4 起左栏为 3 个 22px 模块 tab + HD2 子栏（2×12px），理论高度 108px < 内容区约 126px（v3 的 4×24px 版本实测无溢出，v4 换版后**尚未实测**，若挤压可把模块 tab 降到 20px）。
+- 小窗内容区约 378px 宽；实测 v18：header 29 + 模块条 16 + stage 125 = 160，子栏 40×110、pane 338×110，`body` 无溢出。若将来加高模块条，注意 stage 只剩 110px（MO 四行文字刚好占满）。
 - 点击小窗其他区域仍为“展开”，设置/放大/隐藏按钮都调用了 `event.stopPropagation()`。
 - 快捷键：`1/2/3/4` 切换 HD2 的 战况/银河图/情报/时钟，`5` 赛事、`6` 备忘录；`Esc` 先关设置再关告警。
 
 ### 6.4 资源缓存
 
-`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=16` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11、v2 外壳 11→13、模块坞 13→14、HD2 降级+蓝白配色 14→15、挂件层级同步 15→16；`clock.js` 未改仍为 `?v=3`）。
+`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=18` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11、v2 外壳 11→13、模块坞 13→14、HD2 降级+蓝白配色 14→15、挂件层级同步 15→16、挂件三层与类名修复 16→18；`clock.js` 未改仍为 `?v=3`）。
 **改了前端务必同时升 `?v=` 版本号**，否则 WebView2 会命中旧缓存（本项目已踩过：页面结构不变但 JS 未更新）。
 
 ---
@@ -489,6 +499,7 @@ C:\Temp\HD2ReleaseTest\dist\HelldiversTactical\HelldiversTactical.exe --version
 - **外壳已按用户指令（2026-12-01「先做外壳给我」）落地**：小窗 4 格模块架、备忘/赛事占位视图、界面标题中性化，详见 6.2.1。
 - **外壳层级已按用户指令（2026-12-01「HD2 和赛事/备忘平级、父外壳蓝白」）修正**：大窗顶栏改为 3 个平级模块卡，HD2 的四个页面下沉到子导航，外壳整体蓝白，详见 6.2.2。
 - **挂件层级同步（同日第二轮）**：小窗左栏由 4 个平铺 tab（时间/MO/备忘/赛事）改为 3 个模块（HD2/备忘/赛事），HD2 的「战况/时钟」下沉为嵌套子栏 `#wsub`；`?v=16`。
+- **挂件定为三层（2026-12-05）**：顶部横向 `.wmodbar` 模块条 + 仅 HD2 出现的 `.wsubrail` 竖排子栏 + 内容 pane，窗口内可见 `SHELL v18` 版本戳；真机 CDP 实测 380×160 无溢出，`docs/*.png` 按蓝白界面重拍；`?v=18`。附带修掉 `.widget-body` 与 v2 旧样式同名导致 stage 变纵向的 bug，详见 6.2.4。
 - 业务功能（笔记 / 赛事 / 赛季）仍未开工；前端拆分（`core.js/notes.js/events.js`）刻意推迟到有业务代码可搬时再做，避免空壳搬运。
 
 ---

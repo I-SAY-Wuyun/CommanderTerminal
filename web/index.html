@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>HELLDIVERS 2 // TACTICAL COMMAND</title>
   <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=16">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body class="mode-widget">
   <div class="scanlines" aria-hidden="true"></div>
@@ -24,7 +24,7 @@
         </div>
         <div>
           <div class="widget-title">TACTICAL COMMAND</div>
-          <div class="widget-sub">MULTI-GAME TERMINAL // 战术终端</div>
+          <div class="widget-sub">MULTI-GAME TERMINAL // 战术终端 <i class="widget-build">v18</i></div>
         </div>
       </div>
       <div class="widget-head-right">
@@ -36,54 +36,47 @@
       </div>
     </header>
     <div class="widget-main">
-      <nav class="widget-rail" aria-label="挂件模块">
-        <button class="widget-tab is-active" id="wmod-hd2" data-wmod="hd2" title="HD2 战术终端模块">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M5 20h14M7 4v4.6L12 12l5-3.4V4M7 20v-4.6L12 12l5 3.4V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-          <span>HD2</span>
-        </button>
-        <div class="widget-subtabs" id="wsub" aria-label="HD2 子页">
-          <button class="widget-subtab is-active" data-wsub="mo" title="重要指令">战况</button>
-          <button class="widget-subtab" data-wsub="clock" title="时间">时钟</button>
-        </div>
-        <button class="widget-tab" id="wmod-notes" data-wmod="notes" title="备忘录模块">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8L18 7v13.5H6.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.4 11.2h6M9.4 14.6h6M9.4 7.6h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span>备忘</span>
-        </button>
-        <button class="widget-tab" id="wmod-events" data-wmod="events" title="赛事倒计时模块">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4.2a4 4 0 0 1-8 0z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6H5.2v1.8A3.2 3.2 0 0 0 8.4 11M16 6h2.8v1.8A3.2 3.2 0 0 1 15.6 11M12 12.4v4.4M8.4 20h7.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span>赛事</span>
-        </button>
+      <nav class="wmodbar" aria-label="模块">
+        <button class="wmod is-active" id="wmod-hd2" data-wmod="hd2" title="HD2 战术终端模块"><b>HD2</b><span>战术终端</span></button>
+        <button class="wmod" id="wmod-events" data-wmod="events" title="赛事倒计时模块"><b>EVENTS</b><span>赛事</span></button>
+        <button class="wmod" id="wmod-notes" data-wmod="notes" title="备忘录模块"><b>NOTES</b><span>备忘</span></button>
       </nav>
-      <section class="widget-pane" id="wpane-clock" data-wpane="clock">
-        <div class="widget-nixie" id="widget-nixie" aria-label="桌面挂件时间"></div>
-        <div class="widget-clock-foot">
-          <div class="widget-date-block">
-            <div class="widget-date" id="w-date">----.--.--</div>
-            <div class="widget-week" id="w-week">---</div>
+      <div class="widget-stage">
+        <nav class="wsubrail" id="wsub" aria-label="HD2 子页">
+          <button class="wsub-tab is-active" data-wsub="mo" title="重要指令">战况</button>
+          <button class="wsub-tab" data-wsub="clock" title="时间">时钟</button>
+        </nav>
+        <section class="widget-pane" id="wpane-clock" data-wpane="clock">
+          <div class="widget-nixie" id="widget-nixie" aria-label="桌面挂件时间"></div>
+          <div class="widget-clock-foot">
+            <div class="widget-date-block">
+              <div class="widget-date" id="w-date">----.--.--</div>
+              <div class="widget-week" id="w-week">---</div>
+            </div>
+            <div class="widget-players"><b id="w-players">--</b> HELLDIVERS</div>
           </div>
-          <div class="widget-players"><b id="w-players">--</b> HELLDIVERS</div>
-        </div>
-      </section>
-      <section class="widget-pane is-active" id="wpane-mo" data-wpane="mo">
-        <div class="widget-mo-head"><span>MAJOR ORDER // 重要指令</span><b id="w-mo-progress">0%</b></div>
-        <div class="widget-mo-title" id="w-mo-title">等待最高指挥部指令</div>
-        <div class="widget-mo-bar"><i id="w-mo-bar" style="width:0%"></i></div>
-        <div class="widget-mo-sub"><span id="w-mo-objective">NO ACTIVE ORDER</span><b class="mono" id="w-mo-time">--:--:--</b></div>
-      </section>
-      <section class="widget-pane" id="wpane-notes" data-wpane="notes">
-        <div class="widget-stub">
-          <div class="stub-kicker">NOTES MODULE <b>//</b> 备忘录</div>
-          <div class="stub-title" data-stub-title="notes">模块未启用</div>
-          <div class="stub-sub" data-stub-sub="notes">等待接线</div>
-        </div>
-      </section>
-      <section class="widget-pane" id="wpane-events" data-wpane="events">
-        <div class="widget-stub">
-          <div class="stub-kicker">EVENTS MODULE <b>//</b> 赛事</div>
-          <div class="stub-title" data-stub-title="events">模块未启用</div>
-          <div class="stub-sub" data-stub-sub="events">等待接线</div>
-        </div>
-      </section>
+        </section>
+        <section class="widget-pane is-active" id="wpane-mo" data-wpane="mo">
+          <div class="widget-mo-head"><span>MAJOR ORDER // 重要指令</span><b id="w-mo-progress">0%</b></div>
+          <div class="widget-mo-title" id="w-mo-title">等待最高指挥部指令</div>
+          <div class="widget-mo-bar"><i id="w-mo-bar" style="width:0%"></i></div>
+          <div class="widget-mo-sub"><span id="w-mo-objective">NO ACTIVE ORDER</span><b class="mono" id="w-mo-time">--:--:--</b></div>
+        </section>
+        <section class="widget-pane" id="wpane-notes" data-wpane="notes">
+          <div class="widget-stub">
+            <div class="stub-kicker">NOTES MODULE <b>//</b> 备忘录</div>
+            <div class="stub-title" data-stub-title="notes">模块未启用</div>
+            <div class="stub-sub" data-stub-sub="notes">等待接线</div>
+          </div>
+        </section>
+        <section class="widget-pane" id="wpane-events" data-wpane="events">
+          <div class="widget-stub">
+            <div class="stub-kicker">EVENTS MODULE <b>//</b> 赛事</div>
+            <div class="stub-title" data-stub-title="events">模块未启用</div>
+            <div class="stub-sub" data-stub-sub="events">等待接线</div>
+          </div>
+        </section>
+      </div>
     </div>
     <div class="widget-alert" id="w-alert">
       <div class="wa-label">PRIORITY TRANSMISSION // 优先通讯</div>
@@ -118,7 +111,7 @@
         </div>
         <div class="brand-copy">
           <div class="brand-title">TACTICAL COMMAND</div>
-          <div class="brand-sub">MULTI-GAME TERMINAL <b>//</b> 多游戏战术终端</div>
+          <div class="brand-sub">MULTI-GAME TERMINAL <b>//</b> 多游戏战术终端 <i class="brand-build">v18</i></div>
         </div>
       </div>
 
@@ -495,6 +488,6 @@
 
   <script src="js/clock.js?v=3"></script>
   <script src="js/map.js?v=6"></script>
-  <script src="js/app.js?v=16"></script>
+  <script src="js/app.js?v=18"></script>
 </body>
 </html>

@@ -714,21 +714,7 @@ body.has-widget-alert .widget { border-color: var(--red); }
 .widget-icon { width: 17px; height: 16px; font-size: 9px; }
 #widget-settings, #widget-expand { font-size: 10px; }
 
-.widget-main { flex: 1; min-height: 0; display: flex; container-type: inline-size; }
-.widget-rail {
-  flex: 0 0 36px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 5px 4px;
-  border-right: 1px solid #17293e;
-  background: linear-gradient(180deg, rgba(76, 194, 255,.05), rgba(0,0,0,.28));
-}
-.widget-tab {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  height: 38px; padding: 0; border: 1px solid transparent; background: transparent;
-  color: #2b4c6e; font-family: var(--font-mono); font-size: 6.5px; letter-spacing: .06em;
-  cursor: pointer; transition: color .15s, background .15s, border-color .15s;
-}
-.widget-tab svg { width: 15px; height: 15px; }
-.widget-tab:hover { color: var(--yellow-dim); border-color: #1f3852; }
-.widget-tab.is-active { color: var(--yellow); border-color: #264463; background: rgba(76, 194, 255,.07); box-shadow: inset 2px 0 0 var(--yellow); }
+.widget-main { flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
 .widget-pane { display: none; flex: 1; min-width: 0; flex-direction: column; }
 .widget-pane.is-active { display: flex; }
 
@@ -857,31 +843,44 @@ body.mode-widget .segmented { border-color: #203a54; }
 }
 
 /* ── Shell v3: multi-module rail + module placeholders ────────────────── */
-.widget-rail { flex: 0 0 34px; gap: 2px; padding: 4px 3px; }
-.widget-tab { height: 22px; gap: 1px; font-size: 5.5px; letter-spacing: .04em; }
-.widget-tab svg { width: 12px; height: 12px; }
-.widget-tab.is-offline svg { opacity: .45; }
-.widget-tab.is-offline span { opacity: .55; }
-
 .widget-stub { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 8px 12px; }
 .widget-stub .stub-kicker { font-family: var(--font-mono); font-size: 5.5px; letter-spacing: .09em; color: var(--dim); }
 .widget-stub .stub-kicker b { color: var(--yellow-mute); }
 .widget-stub .stub-title { font-family: var(--font-display); font-size: 15px; letter-spacing: .02em; color: #e4edf8; }
 .widget-stub .stub-sub { font-family: var(--font-mono); font-size: 5.5px; letter-spacing: .06em; color: var(--muted); }
-/* Widget v4: HD2 is one module beside notes/events; its 战况/时钟 pages hang
-   under a nested sub-rail so the widget reads the same hierarchy as the shell. */
-.widget-subtabs {
-  display: flex; flex-direction: column; gap: 1px;
-  margin: -1px 0 2px 7px; padding-left: 3px; border-left: 1px solid #1f3852;
+/* Widget v5: three visual layers — shell chrome (head) / module bar / module pages.
+   HD2 is one entry in the module bar; 战况·时钟 are its own nested sub-pages. */
+.wmodbar {
+  flex: 0 0 16px; display: flex; gap: 1px; padding: 0 5px;
+  border-bottom: 1px solid #17293e;
+  background: linear-gradient(180deg, rgba(76, 194, 255,.05), rgba(0,0,0,.22));
 }
-.widget-subtabs[hidden] { display: none; }
-.widget-subtab {
-  height: 12px; padding: 0 2px; border: 0; background: transparent;
-  color: var(--dim); font-family: var(--font-mono); font-size: 5px; letter-spacing: .04em;
-  text-align: left; cursor: pointer;
+.wmod {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px;
+  padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent;
+  color: var(--dim); font-family: var(--font-mono); font-size: 5px; letter-spacing: .06em;
+  cursor: pointer; transition: color .15s, background .15s, border-color .15s;
 }
-.widget-subtab:hover { color: var(--blue-dim); }
-.widget-subtab.is-active { color: var(--blue); background: rgba(76, 194, 255, .1); box-shadow: inset 2px 0 0 var(--blue); }
+.wmod b { font-weight: 400; font-size: 5.5px; letter-spacing: .1em; }
+.wmod:hover { color: var(--blue-dim); }
+.wmod.is-active { color: var(--blue); border-bottom-color: var(--blue); background: rgba(76, 194, 255,.08); }
+.wmod.is-offline { opacity: .5; }
+.widget-stage { flex: 1; min-height: 0; display: flex; }
+.wsubrail {
+  flex: 0 0 40px; display: flex; flex-direction: column; gap: 2px; padding: 4px 3px;
+  border-right: 1px solid #17293e;
+  background: linear-gradient(180deg, rgba(76, 194, 255,.04), rgba(0,0,0,.25));
+}
+.wsubrail[hidden] { display: none; }
+.wsub-tab {
+  height: 22px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-left: 2px solid transparent; background: transparent;
+  color: var(--dim); font-family: var(--font-mono); font-size: 5.5px; letter-spacing: .05em;
+  cursor: pointer; transition: color .15s, background .15s, border-color .15s;
+}
+.wsub-tab:hover { color: var(--blue-dim); border-color: #1f3852; }
+.wsub-tab.is-active { color: var(--blue); background: rgba(76, 194, 255,.08); border-left-color: var(--blue); }
+.widget-build, .brand-build { font-style: normal; font-size: .9em; color: var(--blue-mute); letter-spacing: .1em; }
 
 .stub-view .stub-panel {
   margin: 12px; padding: 34px; border: 1px dashed #1d344d; background: rgba(76, 194, 255,.02);
