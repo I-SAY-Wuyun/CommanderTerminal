@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="dark">
   <title>司令终端 // COMMANDER TERMINAL</title>
   <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=23">
-  <link rel="stylesheet" href="css/hd2-legacy.css?v=23">
-  <link rel="stylesheet" href="css/hd2-overrides.css?v=23">
+  <link rel="stylesheet" href="css/style.css?v=25">
+  <link rel="stylesheet" href="css/hd2-legacy.css?v=25">
+  <link rel="stylesheet" href="css/hd2-overrides.css?v=25">
 </head>
 <body class="mode-widget">
   <div class="scanlines" aria-hidden="true"></div>
@@ -22,11 +22,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h2v2H8V5zm6 0h2v2h-2V5zM8 11h2v2H8v-2zm6 0h2v2h-2v-2zm-6 6h2v2H8v-2zm6 0h2v2h-2v-2z" fill="currentColor"/></svg>
         </div>
         <div class="widget-mark" aria-hidden="true">
-          <svg viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/></svg>
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5 L89 26.5 V73.5 L50 95 L11 73.5 V26.5 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M50 23 L57.4 42.3 H77.8 L61.3 53.7 L67.1 73.6 L50 62.4 L32.9 73.6 L38.7 53.7 L22.2 42.3 H42.6 Z" fill="currentColor"/></svg>
         </div>
         <div>
           <div class="widget-title">司令终端</div>
-          <div class="widget-sub">COMMANDER TERMINAL // 多程序速报 <i class="widget-build">v23</i></div>
+          <div class="widget-sub">COMMANDER TERMINAL // 多程序速报 <i class="widget-build">v25</i></div>
         </div>
       </div>
       <div class="widget-head-right">
@@ -39,7 +39,7 @@
     </header>
     <div class="widget-main">
       <nav class="wmodbar" aria-label="模块">
-        <button class="wmod is-active" id="wmod-hd2" data-wmod="hd2" title="HD2 战术终端模块"><b>HD2</b><span>战术终端</span></button>
+        <button class="wmod is-active" id="wmod-hd2" data-wmod="hd2" title="HD2 战术终端模块"><svg class="wmod-glyph" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/></svg><b>HD2</b><span>战术终端</span></button>
         <button class="wmod" id="wmod-events" data-wmod="events" title="赛事倒计时模块"><b>EVENTS</b><span>赛事</span></button>
         <button class="wmod" id="wmod-notes" data-wmod="notes" title="备忘录模块"><b>NOTES</b><span>备忘</span></button>
       </nav>
@@ -88,38 +88,34 @@
 
   <div id="boot" class="boot">
     <div class="boot-emblem">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/>
-      </svg>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5 L89 26.5 V73.5 L50 95 L11 73.5 V26.5 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M50 23 L57.4 42.3 H77.8 L61.3 53.7 L67.1 73.6 L50 62.4 L32.9 73.6 L38.7 53.7 L22.2 42.3 H42.6 Z" fill="currentColor"/></svg>
     </div>
     <div class="boot-title">司令<span>终端</span></div>
     <div class="boot-sub">COMMANDER TERMINAL // 多程序速报外壳</div>
     <div class="boot-log" id="boot-log">
       <div>ESTABLISHING UPLINK<span class="boot-dots">...</span></div>
-      <div>AUTHENTICATING MINISTRY CREDENTIALS<span class="boot-dots">...</span></div>
-      <div>DECRYPTING GALACTIC WAR TELEMETRY<span class="boot-dots">...</span></div>
+      <div>VERIFYING SHELL SIGNATURE<span class="boot-dots">...</span></div>
+      <div>LOADING MODULE REGISTRY<span class="boot-dots">...</span></div>
     </div>
     <div class="boot-bar"><i></i></div>
-    <div class="boot-foot">SUPER EARTH ARMED FORCES // CLEARANCE 7-ALPHA</div>
+    <div class="boot-foot">COMMANDER TERMINAL // MULTI-GAME SHELL</div>
   </div>
 
   <div id="app" class="app is-hidden">
     <header class="topbar">
       <div class="brand pywebview-drag-region" id="app-drag" title="拖动窗口">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 100 100">
-            <path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/>
-          </svg>
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5 L89 26.5 V73.5 L50 95 L11 73.5 V26.5 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M50 23 L57.4 42.3 H77.8 L61.3 53.7 L67.1 73.6 L50 62.4 L32.9 73.6 L38.7 53.7 L22.2 42.3 H42.6 Z" fill="currentColor"/></svg>
         </div>
         <div class="brand-copy">
           <div class="brand-title">司令终端</div>
-          <div class="brand-sub">COMMANDER TERMINAL <b>//</b> 多程序速报外壳 <i class="brand-build">v23</i></div>
+          <div class="brand-sub">COMMANDER TERMINAL <b>//</b> 多程序速报外壳 <i class="brand-build">v25</i></div>
         </div>
       </div>
 
       <nav class="modnav" aria-label="模块">
         <button class="mod is-active" data-mod="hd2" data-target="command" title="HD2 战术终端 · 游戏模块">
-          <span class="mod-copy"><span class="mod-name">HD2 战术终端</span><span class="mod-en mono">TACTICAL TERMINAL</span></span>
+          <span class="mod-copy"><span class="mod-name"><svg class="mod-glyph" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/></svg>HD2 战术终端</span><span class="mod-en mono">TACTICAL TERMINAL</span></span>
           <span class="mod-state mono" data-mod-state="hd2"><i class="dot is-live"></i>ONLINE</span>
         </button>
         <button class="mod" data-mod="events" data-target="events" title="赛事倒计时 · 模块">
@@ -164,7 +160,7 @@
     </div>
 
     <div class="subnav" id="hd2-subnav" data-program="hd2" aria-label="HD2 战术终端页">
-      <span class="subnav-label mono">HD2 // 战术终端</span>
+      <span class="subnav-label mono"><svg class="subnav-skull" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/></svg>HD2 <b>//</b> 战术终端</span>
       <div class="subnav-tabs">
         <button class="subnav-tab is-active" data-view="command">01 战况</button>
         <button class="subnav-tab" data-view="map">02 银河图</button>
@@ -490,6 +486,6 @@
 
   <script src="js/clock.js?v=3"></script>
   <script src="js/map.js?v=6"></script>
-  <script src="js/app.js?v=23"></script>
+  <script src="js/app.js?v=25"></script>
 </body>
 </html>

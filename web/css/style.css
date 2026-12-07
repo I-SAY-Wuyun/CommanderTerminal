@@ -973,3 +973,11 @@ body.mode-widget .segmented { border-color: #203a54; }
 [data-program="hd2"] .panel,
 [data-program="hd2"] .card,
 [data-program="hd2"] .widget-pane { background: var(--panel); border-color: var(--line); }
+
+/* Shell v5 · parent emblem + HD2 subprogram glyph */
+:root { --hd2-amber: #ffe81a; }
+.wmod-glyph { width: 10px; height: 10px; flex: 0 0 10px; color: var(--hd2-amber); opacity: .5; }
+.wmod.is-active .wmod-glyph { opacity: 1; }
+.mod-glyph { width: 10px; height: 10px; margin-right: 4px; color: var(--hd2-amber); vertical-align: -1px; opacity: .8; }
+.mod.is-active .mod-glyph { opacity: 1; }
+.subnav-skull { width: 12px; height: 12px; margin-right: 5px; vertical-align: -2px; color: var(--hd2-amber); opacity: 1; }

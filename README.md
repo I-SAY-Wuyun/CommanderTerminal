@@ -201,6 +201,9 @@ $env:HD2_DEVTOOLS = '1'; .\CommanderTerminal\CommanderTerminal.exe
 **为什么 HD2 页面是黄黑色，别处是蓝白色？**
 这是设计：蓝白是司令终端母壳，黄黑是 HD2 子程序自己的军规配色。切到赛事/备忘模块时整个工作区会回到蓝白。
 
+**图标和 HD2 的骷髅是什么关系？**
+母程序只用自己的「六边形 + 五角星」徽记；绝地潜兵的骷髅只出现在 HD2 模块的卡片与子导航上——它标记的是子程序，不是外壳。安装包里的 `assets/hd2-emblem.ico` 就是这枚骷髅，供未来 HD2 独立入口使用。
+
 **开机没有自启？**
 检查 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\司令终端.lnk`，或在应用内关闭再开启一次 `开机自启`。
 
