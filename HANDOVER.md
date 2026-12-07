@@ -16,7 +16,7 @@
 | 安装位置 | 目标 `D:\工具\CommanderTerminal`（便携数据目录 `userdata\`，C 盘仅在开始菜单/启动菜单各留一个 `.lnk`）；本机当前仍是 1.x 的 `D:\工具\HelldiversTactical`，待重新打包后迁移 |
 | 发布方式 | 源码在 GitHub（公开），本地用 `build.ps1` 产出 `dist\CommanderTerminal` 后 `install.ps1` 安装；不把 zip 入库；仓库拟改名为 `CommanderTerminal`（见 §14） |
 
-核心体验：默认 380×160 挂件贴在屏幕右下角（记住上次位置）→ 点击展开 ≤1440×900 指挥台。母壳蓝白，三个平级模块（HD2 战术终端 / 赛事倒计时 / 备忘录），HD2 的四个页面收在它自己的子导航里。挂件同样是三层：品牌头（司令终端）→ 模块条（HD2 / 赛事 / 备忘）→ 内容区；选中 HD2 时左侧出现 40px 子栏（战况 / 时钟）。HD2 作用域（`data-program="hd2"`）保留 12-01 前的黄黑军规配色，其余一律蓝白。不出现在任务栏，可缩进托盘；重大事件只做视觉告警不发声；开机自启。
+核心体验：默认 380×160 挂件贴在屏幕右下角（记住上次位置）→ 点击展开 ≤1440×900 指挥台。母壳蓝白，三个平级模块（HD2 战术终端 / 赛事倒计时 / 备忘录），HD2 的四个页面收在它自己的子导航里。挂件同样是三层：品牌头（司令终端）→ 模块条（HD2 / 赛事 / 备忘）→ 内容区；选中 HD2 时左侧出现 40px 子栏（战况 / 时钟）。HD2 作用域（`data-program="hd2"`）保留 12-01 前的黄黑军规配色，其余一律蓝白；整个窗口随模块换肤——HD2 页面连顶栏与模块条一起转黄黑，赛事/备忘则整窗纸白蓝，详见 6.2.8。不出现在任务栏，可缩进托盘；重大事件只做视觉告警不发声；开机自启。
 
 ---
 
@@ -371,7 +371,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 
 `web/css/hd2-legacy.css` 是**生成物**：`memory/tools/hd2_theme.py` 取 `git show 7daec23^:web/css/style.css` 的旧值对比当前样式表，把「值变了且含颜色」的声明按旧值重新发出，选择器展开为 `[data-program="hd2"] SEL` 与 `SEL[data-program="hd2"]` 两种形式（123 条声明 / 424 行）。作用域抬高了 specificity，个别基础类会被压过（典型：`.btn` 压掉 `.btn-primary` 的黄底），这类修正放 `web/css/hd2-overrides.css`。
 
-**前端版本**：`web/index.html` 的 `?v=` 与 `.widget-build` / `.brand-build` 同步到 `v25`（品牌归属修正后）；改 CSS/JS 必须同时升 `?v`，否则 WebView2 拿缓存（本轮踩过：结构改了但页面没变）。
+**前端版本**：`web/index.html` 的 `?v=` 与 `.widget-build` / `.brand-build` 同步到 `v36`（模块级整窗换肤后）；改 CSS/JS 必须同时升 `?v`，否则 WebView2 拿缓存（本轮踩过：结构改了但页面没变）。
 
 **验证（安装版前端热替换，CDP 9223）**
 
@@ -405,7 +405,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 
 ### 6.4 资源缓存
 
-`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=18` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11、v2 外壳 11→13、模块坞 13→14、HD2 降级+蓝白配色 14→15、挂件层级同步 15→16、挂件三层与类名修复 16→18；`clock.js` 未改仍为 `?v=3`）。
+`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=18` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11、v2 外壳 11→13、模块坞 13→14、HD2 降级+蓝白配色 14→15、挂件层级同步 15→16、挂件三层与类名修复 16→18、品牌归属修正 18→25、浅色母壳与模块级整窗换肤 25→36；`clock.js` 未改仍为 `?v=3`）。
 **改了前端务必同时升 `?v=` 版本号**，否则 WebView2 会命中旧缓存（本项目已踩过：页面结构不变但 JS 未更新）。
 
 ---
@@ -432,6 +432,17 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 - 应用图标重绘：`assets/icon.ico` / `icon.png` 换成六边形徽记，旧骷髅保留为 `assets/hd2-emblem.ico` / `.png`（`memory/tools/make_icon.py` 可重生成）。
 - 截图：全部 11 张按 v25 重拍；`docs/screenshot-command.png` 与 `widget-mo.png` 用 `memory/tools/demo_state.js` 注入演示 MO（仅供展示，下一次轮询即还原真实战况）。
 - 原则：**母壳只出现母程序徽记与蓝白；任何 HD2 徽记/黄黑只允许出现在 `[data-program="hd2"]` 作用域内**。新增第三方游戏模块时，同样只在自己的模块卡/子导航里带品牌标记。
+
+### 6.2.8 模块级整窗换肤（2026-12-07）
+
+用户反馈：「大模式下字显示不全，另外这不还是蓝黑么」→「颜色不够搭」→「外壳和 HD2 上下这样组合很丑」。前两轮只把母壳刷成浅蓝白，HD2 内容区仍是整块深色，结果是一个窗口里上下拼接两套配色。本轮改为**整窗随模块换肤**：
+
+- 新文件 `web/css/shell-light.css`（Shell v6–v8）：`--sw-paper #eef5fc / --sw-card #ffffff / --sw-line #c9dcec / --sw-ink #0c2233 / --sw-ink-2 #2b4d66 / --sw-dim #6c8aa0 / --sw-blue #1f7fc4`，把顶栏、模块卡、ticker、设置弹窗、挂件抬头与赛事/备忘占位页统一为纸白蓝。
+- `body.hd2-theme`：由 `web/js/app.js` 的 `applyModuleTheme(module)` 在 `showView` / `setWidgetModule` / `applyMode` 三处切换。类存在时顶栏、模块卡、ticker、挂件抬头与模块条整体转为 HD2 深色琥珀（`#0c0f08`/`#080a05`/`#2a2c1c`/`#ffe81a`），HD2 工作区全出血、不再留纸边；切到赛事/备忘即恢复纸白蓝。
+- 修文字截断：`.mod { min-width: 152px }`、`.mod-name { overflow: visible; text-overflow: clip }`；≤1320px 收窄到 126px 并隐藏 `.mod-en`，≤1120px 到 104px。
+- 修挂件占位页：赛事/备忘 pane 的 `.widget-stub` 垂直居中（`#wpane-events/#wpane-notes .widget-stub { display:flex; flex-direction:column; justify-content:center; height:100% }`），修掉一次「两个占位并排」的 `display:flex` 过度匹配。
+- 修模式错位：`app.py` 的 `set_mode(mode, notify_js=True)` 之前收了 `notify_js` 却从不使用，从托盘/后端切换时窗口已缩放而 DOM 仍是旧模式。现在在 `hide_from_taskbar` 之后执行 `self.window.evaluate_js(f"window.HD2 && window.HD2.setMode({json.dumps(mode)})")`；`self.mode = mode` 也后移到几何变更之后，避免把展开尺寸写进挂件位置。
+- 版本链 `?v=25 → ?v=36`；截图见 `docs/screenshot-*.png`（HD2 为整窗黄黑，赛事/备忘为整窗蓝白）。
 
 ## 7. 打包与发布
 

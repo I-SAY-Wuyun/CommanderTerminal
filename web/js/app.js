@@ -173,6 +173,13 @@
     }, 250);
   }
 
+  // The whole window takes the active program's palette: HD2 is a dark amber
+  // surface, the shell modules are paper white. Mixing both at once looked like
+  // two applications stacked together.
+  function applyModuleTheme(module) {
+    document.body.classList.toggle('hd2-theme', module === 'hd2');
+  }
+
   function applyMode(mode) {
     APP.mode = mode === 'expanded' ? 'expanded' : 'widget';
     const expanded = APP.mode === 'expanded';
@@ -182,6 +189,7 @@
     $('#app').classList.toggle('is-hidden', !expanded);
     const layout = $('.layout');
     if (layout) layout.dataset.program = VIEW_MODULE[APP.activeView] === 'hd2' ? 'hd2' : '';
+    applyModuleTheme(VIEW_MODULE[APP.activeView] || APP.widgetModule);
     if (expanded && APP.map) {
       setTimeout(() => APP.map.setVisible(APP.activeView === 'map'), 80);
     }
@@ -341,6 +349,7 @@
     // whole workspace (rail + views) switches palette with it.
     const layout = $('.layout');
     if (layout) layout.dataset.program = module === 'hd2' ? 'hd2' : '';
+    applyModuleTheme(module);
     $$('[data-view-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.viewPanel === name));
     if (name === 'map' && APP.map) {
       setTimeout(() => APP.map.setVisible(true), 50);
@@ -508,6 +517,7 @@
     // The shell is 司令终端 (blue/white); HD2 carries its own legacy palette.
     const stage = $('.widget-stage');
     if (stage) stage.dataset.program = mod === 'hd2' ? 'hd2' : '';
+    applyModuleTheme(mod);
     setWidgetPane(mod === 'hd2' ? APP.widgetPane : mod, false);
     if (persist) {
       try { localStorage.setItem('hd2.widgetModule', mod); } catch (err) { /* storage may be unavailable */ }

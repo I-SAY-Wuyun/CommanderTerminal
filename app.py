@@ -255,7 +255,6 @@ class AppController:
             return {"mode": mode}
         if mode == "expanded" and previous == "widget":
             self._remember_widget_geometry()
-        self.mode = mode
         left, top, right, bottom = work_area()
         work_w, work_h = max(640, right - left), max(480, bottom - top)
         # Geometry only: the topmost style is applied by apply_visual_settings()
@@ -271,7 +270,19 @@ class AppController:
             y = top + max(0, (work_h - height) // 2)
             set_window_geometry(WINDOW_TITLE, width, height, x, y)
         hide_from_taskbar(WINDOW_TITLE)
+        # Set the mode only after the window actually has the new geometry, so the
+        # geometry tracker never mistakes the expanded rect for a widget rect.
+        self.mode = mode
         self.apply_visual_settings()
+        if notify_js and self.window is not None:
+            # Keep the DOM in sync even when set_mode is called from the tray or
+            # from a backend hook instead of the page's own expand/collapse click.
+            try:
+                self.window.evaluate_js(
+                    f"window.HD2 && window.HD2.setMode({json.dumps(mode)})"
+                )
+            except Exception as exc:  # noqa: BLE001 - a stale DOM is not fatal
+                LOG.debug("JS mode sync failed: %s", exc)
         LOG.info("Window mode=%s", mode)
         return {"mode": mode}
 

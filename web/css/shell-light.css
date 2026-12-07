@@ -1,0 +1,444 @@
+/* ==========================================================================
+   Shell v6 · blue-white parent shell
+   --------------------------------------------------------------------------
+   母壳 = 蓝白（纸白 + 蓝），HD2 子程序仍是黄黑。
+   规则只在「非 HD2 作用域」或纯母壳元素上生效：
+   - .layout[data-program="hd2"] 内的面板、按钮、文字保持 style.css + hd2-legacy.css
+   - .topbar / .ticker / .modnav / 挂件抬头 / 设置弹窗 / 占位页属于母壳，一律蓝白
+   ========================================================================== */
+
+:root {
+  --sw-paper: #eef5fc;
+  --sw-paper-2: #e3eef9;
+  --sw-card: #ffffff;
+  --sw-card-2: #f7fbff;
+  --sw-line: #c9dcec;
+  --sw-line-2: #9dc4e0;
+  --sw-ink: #0c2233;
+  --sw-ink-2: #2b4d66;
+  --sw-dim: #6c8aa0;
+  --sw-blue: #1f7fc4;
+  --sw-blue-2: #1466a3;
+  --sw-blue-soft: #e2f0fb;
+}
+
+/* ── page canvas ─────────────────────────────────────────────────────── */
+body {
+  background:
+    radial-gradient(900px 600px at 85% 0%, rgba(31, 127, 196, .10), transparent 62%),
+    radial-gradient(700px 500px at 5% 100%, rgba(31, 127, 196, .07), transparent 65%),
+    var(--sw-paper);
+}
+
+/* ── boot screen (parent identity only) ──────────────────────────────── */
+.boot {
+  background:
+    radial-gradient(760px 520px at 50% 30%, #ffffff, transparent 70%),
+    var(--sw-paper);
+  color: var(--sw-ink);
+}
+.boot-emblem { color: var(--sw-blue); filter: drop-shadow(0 0 18px rgba(31, 127, 196, .22)); }
+.boot-title { color: var(--sw-ink); }
+.boot-title span { color: var(--sw-blue); }
+.boot-sub { color: var(--sw-dim); }
+.boot-log { color: var(--sw-ink-2); }
+.boot-log .done { color: var(--sw-blue); }
+.boot-bar { background: var(--sw-paper-2); }
+.boot-bar i { background: var(--sw-blue); box-shadow: 0 0 16px rgba(31, 127, 196, .45); }
+.boot-foot { color: var(--sw-dim); }
+
+/* ── expanded topbar ─────────────────────────────────────────────────── */
+.topbar {
+  background: linear-gradient(180deg, #ffffff 0%, #e9f2fa 100%);
+  border-bottom: 1px solid var(--sw-line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset;
+}
+.topbar::after {
+  background: linear-gradient(90deg, transparent, var(--sw-blue) 14%, var(--sw-blue-2) 52%, transparent 78%);
+  opacity: .5;
+}
+.brand-mark { color: var(--sw-blue); filter: drop-shadow(0 0 8px rgba(31, 127, 196, .18)); }
+.brand-title { color: var(--sw-ink); }
+.brand-title span { color: var(--sw-blue); }
+.brand-sub { color: var(--sw-dim); }
+.brand-sub b { color: var(--sw-line-2); }
+.brand-build { color: var(--sw-blue); }
+
+.modnav { gap: 8px; }
+.mod {
+  background: var(--sw-card);
+  border: 1px solid var(--sw-line);
+  color: var(--sw-ink-2);
+  min-width: 152px;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  box-shadow: 0 1px 2px rgba(12, 34, 51, .05);
+}
+.mod::before { background: var(--sw-blue); opacity: .35; }
+.mod:hover { color: var(--sw-ink); border-color: var(--sw-line-2); background: var(--sw-card-2); }
+.mod.is-active {
+  background: var(--sw-blue-soft);
+  border-color: var(--sw-blue);
+  color: var(--sw-ink);
+  box-shadow: 0 0 0 1px rgba(31, 127, 196, .28), 0 2px 6px rgba(31, 127, 196, .12);
+}
+.mod.is-active::before { opacity: 1; }
+.mod-name { color: inherit; overflow: visible; text-overflow: clip; }
+.mod-en { color: var(--sw-dim); }
+.mod.is-active .mod-en { color: var(--sw-blue-2); }
+.mod-state { color: var(--sw-dim); }
+.mod.is-active .mod-state { color: var(--sw-blue-2); }
+
+.top-status { color: var(--sw-ink-2); }
+.status-kicker { color: var(--sw-dim); }
+.status-value { color: var(--sw-ink-2); }
+.top-clock { color: var(--sw-blue-2); text-shadow: none; }
+.audio-state { color: var(--sw-dim); }
+.uplink .dot { box-shadow: 0 0 6px currentColor; }
+
+.win-btn {
+  background: var(--sw-card);
+  border: 1px solid var(--sw-line);
+  color: var(--sw-ink-2);
+}
+.win-btn:hover { background: var(--sw-blue-soft); border-color: var(--sw-blue); color: var(--sw-blue-2); }
+
+/* ── ticker ──────────────────────────────────────────────────────────── */
+.ticker {
+  background: var(--sw-card);
+  border-bottom: 1px solid var(--sw-line);
+}
+.ticker-tag {
+  background: var(--sw-blue);
+  color: #ffffff;
+  text-shadow: none;
+  box-shadow: none;
+}
+.ticker-track { color: var(--sw-ink-2); }
+.ticker-code { color: var(--sw-dim); border-left: 1px solid var(--sw-line); }
+
+/* ── workspace for non-HD2 modules: light, no HD2 rail ───────────────── */
+.layout:not([data-program="hd2"]) {
+  grid-template-columns: minmax(0, 1fr);
+  background: transparent;
+}
+.layout:not([data-program="hd2"]) .rail { display: none; }
+
+.layout:not([data-program="hd2"]) .workspace { background: transparent; }
+.layout:not([data-program="hd2"]) .view-head .eyebrow { color: var(--sw-dim); }
+.layout:not([data-program="hd2"]) .view-head h1 { color: var(--sw-ink); }
+.layout:not([data-program="hd2"]) .view-head h1 span { color: var(--sw-blue); }
+.layout:not([data-program="hd2"]) .view-code { color: var(--sw-dim); }
+
+.layout:not([data-program="hd2"]) .stub-panel {
+  background: var(--sw-card);
+  border: 1px solid var(--sw-line);
+  color: var(--sw-ink-2);
+  box-shadow: 0 10px 30px rgba(12, 34, 51, .06);
+}
+.layout:not([data-program="hd2"]) .stub-panel .stub-glyph { color: var(--sw-blue); }
+.layout:not([data-program="hd2"]) .stub-panel .stub-title { color: var(--sw-ink); }
+.layout:not([data-program="hd2"]) .stub-panel .stub-text { color: var(--sw-ink-2); }
+.layout:not([data-program="hd2"]) .stub-panel .stub-meta { color: var(--sw-dim); }
+.layout:not([data-program="hd2"]) .stub-panel .stub-meta b { color: var(--sw-blue-2); }
+.layout:not([data-program="hd2"]) .source-row {
+  background: var(--sw-card-2);
+  border: 1px solid var(--sw-line);
+}
+.layout:not([data-program="hd2"]) .source-name { color: var(--sw-ink); }
+.layout:not([data-program="hd2"]) .source-meta { color: var(--sw-dim); }
+
+/* ── settings modal ──────────────────────────────────────────────────── */
+.settings-card {
+  background: var(--sw-card);
+  border: 1px solid var(--sw-line);
+  color: var(--sw-ink-2);
+  box-shadow: 0 26px 70px rgba(12, 34, 51, .28);
+}
+.settings-card::before { background: linear-gradient(90deg, transparent, var(--sw-blue), transparent); opacity: .5; }
+.settings-head { border-bottom: 1px solid var(--sw-line); }
+.settings-head .eyebrow { color: var(--sw-dim); }
+.settings-head h2 { color: var(--sw-ink); }
+.settings-label { color: var(--sw-ink); }
+.settings-help { color: var(--sw-dim); }
+.settings-help b { color: var(--sw-line-2); }
+.settings-value { color: var(--sw-blue-2); }
+.seg {
+  background: var(--sw-card-2);
+  border: 1px solid var(--sw-line);
+  color: var(--sw-ink-2);
+}
+.seg:hover { border-color: var(--sw-line-2); color: var(--sw-ink); }
+.seg.is-active {
+  background: var(--sw-blue);
+  border-color: var(--sw-blue);
+  color: #ffffff;
+}
+.settings-body input[type="range"] { accent-color: var(--sw-blue); }
+.settings-foot { border-top: 1px solid var(--sw-line); }
+.settings-foot .btn-ghost,
+.settings-card .btn-ghost {
+  background: var(--sw-card-2);
+  border: 1px solid var(--sw-line);
+  color: var(--sw-ink-2);
+}
+
+/* ── widget chrome ───────────────────────────────────────────────────── */
+body.mode-widget .widget {
+  background: var(--sw-paper);
+  border: 1px solid var(--sw-line-2);
+}
+body.mode-widget .widget-hazard {
+  background: repeating-linear-gradient(-45deg, var(--sw-blue) 0 6px, #ffffff 6px 12px);
+  opacity: .95;
+}
+body.mode-widget .widget-head {
+  background: linear-gradient(180deg, #ffffff 0%, #eaf3fb 100%);
+  border-bottom: 1px solid var(--sw-line);
+}
+body.mode-widget .widget-title { color: var(--sw-ink); }
+body.mode-widget .widget-title span { color: var(--sw-blue); }
+body.mode-widget .widget-sub { color: var(--sw-dim); }
+body.mode-widget .widget-sub i { color: var(--sw-blue); }
+body.mode-widget .widget-mark { color: var(--sw-blue); }
+body.mode-widget .widget-grip { color: var(--sw-blue); }
+body.mode-widget .widget-uplink { color: var(--sw-ink-2); }
+body.mode-widget .widget-uplink i { box-shadow: 0 0 6px currentColor; }
+body.mode-widget .widget-icon {
+  background: var(--sw-card);
+  border: 1px solid var(--sw-line);
+  color: var(--sw-ink-2);
+}
+body.mode-widget .widget-icon:hover {
+  background: var(--sw-blue-soft);
+  border-color: var(--sw-blue);
+  color: var(--sw-blue-2);
+}
+body.mode-widget .wmodbar {
+  background: var(--sw-card);
+  border-bottom: 1px solid var(--sw-line);
+}
+body.mode-widget .wmod { color: var(--sw-dim); }
+body.mode-widget .wmod b { color: var(--sw-ink-2); }
+body.mode-widget .wmod:hover { color: var(--sw-blue-2); }
+body.mode-widget .wmod.is-active {
+  color: var(--sw-blue);
+  border-bottom-color: var(--sw-blue);
+  background: var(--sw-blue-soft);
+}
+body.mode-widget .wmod.is-active b { color: var(--sw-blue-2); }
+
+/* events / notes panes are parent pages, not HD2 */
+body.mode-widget .widget-pane:not([data-program="hd2"]) {
+  background: var(--sw-card);
+}
+body.mode-widget .widget-pane:not([data-program="hd2"]) .stub-kicker { color: var(--sw-dim); }
+body.mode-widget .widget-pane:not([data-program="hd2"]) .stub-kicker b { color: var(--sw-blue-2); }
+body.mode-widget .widget-pane:not([data-program="hd2"]) .stub-title { color: var(--sw-ink); }
+body.mode-widget .widget-pane:not([data-program="hd2"]) .stub-sub { color: var(--sw-dim); }
+
+/* toast chips stay dark for contrast over both palettes */
+.toast { box-shadow: 0 10px 26px rgba(12, 34, 51, .22); }
+
+/* ── contrast pass: the dark vignette/scanlines wash out a paper-white page ── */
+.vignette {
+  background: radial-gradient(ellipse at center, transparent 64%, rgba(24, 64, 96, .16) 100%);
+}
+.scanlines { opacity: .05; }
+
+.layout:not([data-program="hd2"]) .stub-text { color: var(--sw-ink-2); }
+.layout:not([data-program="hd2"]) .stub-text code {
+  color: var(--sw-blue-2);
+  border-color: var(--sw-line);
+  background: var(--sw-card-2);
+}
+.layout:not([data-program="hd2"]) .stub-meta { color: #587891; }
+.layout:not([data-program="hd2"]) .stub-meta b { color: var(--sw-blue-2); }
+.layout:not([data-program="hd2"]) .stub-glyph { color: var(--sw-blue); opacity: .72; }
+.layout:not([data-program="hd2"]) .stub-sources .source-name { color: var(--sw-ink); }
+.layout:not([data-program="hd2"]) .stub-sources .source-name b,
+.layout:not([data-program="hd2"]) .stub-sources .source-meta { color: #587891; }
+.layout:not([data-program="hd2"]) .stub-sources .source-row { border-left-color: var(--sw-blue); }
+
+.ticker-track { color: var(--sw-ink-2); }
+.ticker-code { color: #587891; }
+
+/* ticker legibility on paper */
+.ticker-track { color: #33506a; font-weight: 500; }
+.ticker-code { color: #4a6b84; border-left-color: var(--sw-line); }
+
+/* settings footer button + close glyph on the light card */
+.settings-card .btn,
+.settings-card #settings-done {
+  background: var(--sw-blue);
+  border-color: var(--sw-blue);
+  color: #ffffff;
+  font-weight: 700;
+}
+.settings-card .btn:hover,
+.settings-card #settings-done:hover {
+  background: var(--sw-blue-2);
+  border-color: var(--sw-blue-2);
+  color: #ffffff;
+}
+.settings-card .win-btn {
+  background: var(--sw-card-2);
+  border-color: var(--sw-line);
+  color: var(--sw-ink-2);
+}
+.settings-card .win-btn:hover {
+  background: var(--sw-blue-soft);
+  border-color: var(--sw-blue);
+  color: var(--sw-blue-2);
+}
+.settings-scrim { background: rgba(8, 22, 36, .55); }
+
+/* narrow windows: keep the three module cards readable instead of clipping */
+@media (max-width: 1320px) {
+  .mod { min-width: 126px; }
+  .mod-en { display: none; }
+}
+@media (max-width: 1120px) {
+  .mod { min-width: 104px; }
+  .topbar { gap: 8px; padding: 0 12px; }
+}
+
+/* ==========================================================================
+   Shell v7 · composition pass
+   HD2 is a dark instrument card resting on the paper shell instead of the
+   bottom half of the window being painted black. The paper must be visible in
+   the gutters around and between the HD2 panels.
+   ========================================================================== */
+.layout[data-program="hd2"] {
+  background: transparent;
+}
+.layout[data-program="hd2"] .workspace {
+  background: #070805;
+  border: 1px solid rgba(255, 232, 26, .18);
+  border-radius: 2px;
+  box-shadow: 0 14px 34px rgba(12, 34, 51, .18);
+  overflow: hidden;
+}
+.layout[data-program="hd2"] .rail .panel {
+  border-color: rgba(255, 232, 26, .16);
+  border-radius: 2px;
+  box-shadow: 0 10px 24px rgba(12, 34, 51, .14);
+}
+.layout[data-program="hd2"] #hd2-subnav {
+  border-bottom: 1px solid rgba(255, 232, 26, .16);
+}
+
+/* widget: the dark pane becomes an inset card instead of a slab glued under
+   the light header */
+body.mode-widget .widget-stage[data-program="hd2"] {
+  margin: 0 6px 6px;
+  border: 1px solid rgba(255, 232, 26, .22);
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  overflow: hidden;
+}
+body.mode-widget .widget-stage { background: transparent; }
+
+/* ==========================================================================
+   Shell v8 · module-scoped palette
+   The window never shows two palettes at once: HD2 pages give the whole window
+   the HD2 surface (dark + amber); events / notes keep the paper blue-white.
+   `body.hd2-theme` is toggled from app.js.
+   ========================================================================== */
+body.hd2-theme { background: #050702; }
+body.hd2-theme .topbar {
+  background: linear-gradient(180deg, #0c0f08 0%, #080a05 100%);
+  border-bottom: 1px solid #2a2c1c;
+  box-shadow: none;
+}
+body.hd2-theme .topbar::after {
+  background: linear-gradient(90deg, transparent, #ffe81a 14%, #8a7a24 52%, transparent 78%);
+  opacity: .45;
+}
+body.hd2-theme .brand-mark { color: #ffe81a; filter: drop-shadow(0 0 8px rgba(255, 232, 26, .22)); }
+body.hd2-theme .brand-title { color: #e9e6d1; }
+body.hd2-theme .brand-title span { color: #ffe81a; }
+body.hd2-theme .brand-sub { color: #8a8672; }
+body.hd2-theme .brand-sub b { color: #4f5238; }
+body.hd2-theme .brand-build { color: #ffe81a; }
+body.hd2-theme .mod { background: #0f120b; border-color: #2a2c1c; color: #a8a48c; box-shadow: none; }
+body.hd2-theme .mod::before { background: #ffe81a; opacity: .3; }
+body.hd2-theme .mod:hover { background: #14180e; border-color: #4a4c33; color: #e9e6d1; }
+body.hd2-theme .mod-name { color: #e9e6d1; }
+body.hd2-theme .mod-en { color: #6f6c56; }
+body.hd2-theme .mod-state { color: #8a8672; }
+body.hd2-theme .mod.is-active {
+  background: rgba(255, 232, 26, .10);
+  border-color: #ffe81a;
+  box-shadow: 0 0 0 1px rgba(255, 232, 26, .25);
+}
+body.hd2-theme .mod.is-active .mod-en,
+body.hd2-theme .mod.is-active .mod-state { color: #c9b94a; }
+body.hd2-theme .status-kicker { color: #8a8672; }
+body.hd2-theme .status-value { color: #c9c5ad; }
+body.hd2-theme .audio-state { color: #8a8672; }
+body.hd2-theme .top-clock { color: #ffe81a; text-shadow: none; }
+body.hd2-theme .win-btn { background: #0f120b; border-color: #2a2c1c; color: #c9c5ad; }
+body.hd2-theme .win-btn:hover { background: #14180e; border-color: #ffe81a; color: #ffe81a; }
+body.hd2-theme .ticker { background: #0a0c06; border-bottom: 1px solid #2a2c1c; }
+body.hd2-theme .ticker-tag { background: #ffe81a; color: #0a0c06; }
+body.hd2-theme .ticker-track { color: #c9c5ad; }
+body.hd2-theme .ticker-code { color: #8a8672; border-left-color: #2a2c1c; }
+
+/* HD2 workspaces are full-bleed: no paper gutters, no card frame */
+body.hd2-theme .layout[data-program="hd2"] { background: #050702; }
+body.hd2-theme .layout[data-program="hd2"] .workspace { border-color: transparent; border-radius: 0; box-shadow: none; }
+body.hd2-theme .layout[data-program="hd2"] .rail .panel { border-radius: 0; box-shadow: none; }
+body.hd2-theme .layout[data-program="hd2"] #hd2-subnav { border-bottom-color: #2a2c1c; }
+
+/* widget chrome follows the same rule */
+body.mode-widget.hd2-theme .widget { background: #050702; border-color: #2a2c1c; }
+body.mode-widget.hd2-theme .widget-hazard { background: repeating-linear-gradient(-45deg, #ffe81a 0 6px, #0a0c06 6px 12px); }
+body.mode-widget.hd2-theme .widget-head {
+  background: linear-gradient(180deg, #0c0f08 0%, #080a05 100%);
+  border-bottom: 1px solid #2a2c1c;
+}
+body.mode-widget.hd2-theme .widget-title { color: #e9e6d1; }
+body.mode-widget.hd2-theme .widget-title span { color: #ffe81a; }
+body.mode-widget.hd2-theme .widget-sub { color: #8a8672; }
+body.mode-widget.hd2-theme .widget-sub i { color: #ffe81a; }
+body.mode-widget.hd2-theme .widget-mark { color: #ffe81a; }
+body.mode-widget.hd2-theme .widget-grip { color: #ffe81a; }
+body.mode-widget.hd2-theme .widget-uplink { color: #c9c5ad; }
+body.mode-widget.hd2-theme .widget-icon { background: #0f120b; border-color: #2a2c1c; color: #c9c5ad; }
+body.mode-widget.hd2-theme .widget-icon:hover { background: #14180e; border-color: #ffe81a; color: #ffe81a; }
+body.mode-widget.hd2-theme .wmodbar { background: #0a0c06; border-bottom: 1px solid #2a2c1c; }
+body.mode-widget.hd2-theme .wmod { color: #8a8672; }
+body.mode-widget.hd2-theme .wmod b { color: #c9c5ad; }
+body.mode-widget.hd2-theme .wmod.is-active {
+  color: #ffe81a;
+  border-bottom-color: #ffe81a;
+  background: rgba(255, 232, 26, .08);
+}
+body.mode-widget.hd2-theme .wmod.is-active b { color: #ffe81a; }
+body.mode-widget.hd2-theme .widget-stage[data-program="hd2"] { margin: 0; border: 0; border-radius: 0; }
+
+/* widget placeholder panes: centre the stub instead of stranding it at the top */
+body.mode-widget .widget-pane.is-active:not([data-program="hd2"]) { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+body.mode-widget .widget-pane:not([data-program="hd2"]) .widget-stub {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+body.mode-widget .widget-pane:not([data-program="hd2"]) .stub-title { font-size: 17px; }
+
+/* a little more definition for the paper cards */
+body:not(.hd2-theme) .mod { border-color: #c3d6e6; }
+body:not(.hd2-theme) .mod.is-active { border-color: var(--sw-blue); }
+
+/* widget stub stack, centred inside the pane */
+body.mode-widget #wpane-events .widget-stub,
+body.mode-widget #wpane-notes .widget-stub {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+  height: 100%;
+}
