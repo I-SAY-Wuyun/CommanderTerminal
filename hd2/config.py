@@ -93,11 +93,15 @@ def app_data_dir() -> Path:
     root = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA")
     if root:
         primary = Path(root) / APP_ID
-    candidates.append(primary)
-    _migrate_legacy_data(primary, Path(root) / LEGACY_APP_ID)
+        candidates.append(primary)
+        _migrate_legacy_data(primary, Path(root) / LEGACY_APP_ID)
     candidates.append(Path.home() / f".{APP_ID.lower()}")
     candidates.append(resource_dir() / "userdata")
     candidates.append(Path(os.environ.get("TEMP") or os.environ.get("TMP") or ".") / APP_ID)
+    if os.environ.get("HD2_DEBUG_DATA"):
+        import sys as _sys
+        for _p in candidates:
+            print(f"datadir: {_p} usable={_can_use(_p)}", file=_sys.stderr)
     for path in candidates:
         if _can_use(path):
             return path

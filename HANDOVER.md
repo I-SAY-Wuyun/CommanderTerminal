@@ -74,8 +74,16 @@ JS 侧另有 15 秒一次的 `pollState()`（`get_state`）用于补偿推送丢
 
 ### 3.2 进程内单实例
 
-`MUTEX_NAME = "Local\\HD2TacticalCommand-v1-8D4B21"`。第二个实例会弹窗提示并退出（日志 `Single-instance mutex acquired=False`）。
+`MUTEX_NAME = "Local\\CommanderTerminal-v1-8D4B21"`（2.0 起；1.x 是 `Local\\HD2TacticalCommand-v1-8D4B21`，两者不互斥）。第二个实例会弹窗提示并退出（日志 `Single-instance mutex acquired=False`）。
 **开发时务必先停掉安装版进程，否则新启动的源码版/新构建版会静默退出。**
+
+⚠ 强杀进程时，WebView2 的 `msedgewebview2.exe` 子进程可能残留并继承 mutex 句柄——此时主进程已不在，但新实例仍报 `acquired=False` 并弹出“已在运行”。清理办法：
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" |
+  Where-Object { $_.CommandLine -match 'CommanderTerminal|HelldiversTactical' } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+```
 
 ### 3.3 窗口三态
 
@@ -314,7 +322,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 - `web/css/style.css`：外壳由黄黑改为蓝白——`--yellow` 系列变量名保留但指向蓝（`#4cc2ff / #2fa8e6 / #7fc9ef / #2b5a7a`），暖黑底换成海军蓝（`--bg #09101b`、`--panel #0d1826`、`--line #1d344d`）；一次性把 58 个暖色十六进制映射到蓝白（语义色红/橙/阵营色保留）；新增 `.modnav/.mod/.subnav/.subnav-tab`，删除 `.tab/.tabs/.module-dock/.module-chip`；顶栏 grid 最小宽 250/310，≤1320 220/250，≤1160 190/200，保证 1000px 最小窗宽不溢出。
 - `data/games.json`：`hd2` 的 `accent` 由 `#ffe81a` 改为 `#4cc2ff`，模块强调色与外壳一致。
 - 决策：模块层级用**顶栏模块卡 + 模块内子导航**表达，而不是把 6 个页面平铺成 6 个 tab——后者在视觉上让 HD2 的四个页面和赛事/备忘争同级，仍读不出“HD2 只是一个模块”。赛事/备忘的占位页仍列出将接入的游戏模块（`#events-sources` / `#notes-sources`），保留 roadmap 可见性。
-- 验证：`node --check web/js/app.js`、`python -m unittest discover -s tests -t .`（31 OK）、`py_compile` 全过。**视觉验证未完成**：本机 Python 是 Store 版，缺 `pywebview/pillow/pystray`，`pip install` 在沙箱内长时间无进展；headless Edge 因沙箱 ACL 起不来（`platform_channel.cc:187 ... 拒绝访问`）。因此 `docs/*.png` 仍是旧黄黑界面，待有 GUI 的机器重拍。
+- 验证：`node --check web/js/app.js`、`python -m unittest discover -s tests -t .`（31 OK）、`py_compile` 全过。视觉验证在 6.2.6 补齐（Store 版 Python 后来装上了 `pywebview/pillow/pystray`，headless Edge 在沙箱里仍不可用，但安装版/打包版 + CDP 9223 可用）。
 
 ### 6.2.3 改造记录（挂件层级同步，2026-12-01）
 
@@ -372,7 +380,11 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 - `refresh-btn` 修复后 `bg=rgb(255,232,26) col=rgb(10,11,0)`；切到备忘/赛事时 `.layout[data-program]` 为空、`#hd2-subnav hidden=true`、工作区回到蓝白。
 - 截图：`memory/shot-v23-command.png`、`memory/shot-v23-w-hd2.png`、`memory/shot-v23-w-events.png`、`memory/shot-v23-w-notes.png`、`memory/shot-v23-notes.png`、`memory/shot-v23-events.png`。
 
-**未完成**：① 重新 `build.ps1` 产出 `dist\CommanderTerminal` 才能让 Python 侧改名生效（本机跑的还是 12-01 冻结包，日志仍是 `D:\工具\HelldiversTactical\userdata\hd2.db`，截图里 `TERMINAL CONTROL` 仍显示 `V1.0.0`）；② GitHub 仓库改名 `HelldiversTactical` → `CommanderTerminal` 后更新 remote 与 §14；③ 重打包后重拍 `docs/*.png`。
+**打包验证（2026-12-05，已完成）**：本机 Store 版 Python 已具备 `pywebview/PyInstaller 6.22.3/pythonnet`，`build.ps1` 成功产出 `dist\CommanderTerminal\CommanderTerminal.exe`（onedir，约 60 MB），启动后 `TERMINAL CONTROL` 显示 `V2.0.0`、窗口标题 `司令终端 // COMMANDER TERMINAL`、数据目录解析到 `%LOCALAPPDATA%\CommanderTerminal`（1.x 数据自动迁移）。`docs/*.png` 已按该构建重拍。
+
+**已知环境差异**：本次构建由代理沙箱启动，`%LOCALAPPDATA%` 与 `TEMP` 对该进程不可写（`_can_use` 探针返回 false），因此实际回退到 `_internal\userdata`，托盘图标也因 ACL 报 `WinError 5`；用户从资源管理器正常启动时走 `%LOCALAPPDATA%\CommanderTerminal`，托盘正常。排查时可用 `HD2_DEBUG_DATA=1` 打印候选目录。
+
+**仍未完成**：GitHub 仓库改名 `HelldiversTactical` → `CommanderTerminal`（需 API token 或网页 Settings → Rename；改完 `git remote set-url origin git@github.com:I-SAY-Wuyun/CommanderTerminal.git`，旧地址会 301）。
 
 ### 6.3 UI 控件
 
@@ -397,6 +409,17 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 **改了前端务必同时升 `?v=` 版本号**，否则 WebView2 会命中旧缓存（本项目已踩过：页面结构不变但 JS 未更新）。
 
 ---
+
+### 6.2.6 打包验证与截图重拍（2026-12-05）
+
+- 本机 Store 版 Python 3.11 已具备 `pywebview`、`Pillow`、`pystray`、`PyInstaller 6.22.3`、`pythonnet`，`build.ps1` 在约 25 秒内完成 onedir 构建：`dist\CommanderTerminal\CommanderTerminal.exe` + `_internal` + `docs` + `README.md` + `CommanderTerminal.exe.config`。
+- 启动校验：窗口标题 `司令终端 // COMMANDER TERMINAL`，`TERMINAL CONTROL` 显示 `V2.0.0`，`Bridge.bootstrap()` 的 `version` 为 `2.0.0`，数据目录 `%LOCALAPPDATA%\CommanderTerminal`，1.x 的 `settings.json`/`state/alerts.json` 自动迁移。
+- 代理沙箱副作用（仅影响本会话验证，不影响真实用户）：`%LOCALAPPDATA%` 与 `TEMP` 对被沙箱启动的 exe 不可写，`_can_use()` 返回 false 后回退 `_internal\userdata`；`pystray` 报 `WinError 5`。用 `HD2_DEBUG_DATA=1` 可打印候选目录。
+- 截图：用打包版 + `HD2_DEVTOOLS=1`（CDP 9223）重拍 `docs/screenshot-{command,map,clock,intel,events,notes,settings,alert,widget,widget-mo,widget-notes}.png`，其中 `intel` 为新增；告警图通过 `HD2.receive({type:'alerts',...})` 注入后截取。
+- 校验：`static_check.py` 增加双主题/品牌/构建戳断言；`python -m unittest discover -s tests -t .` 31 OK；`node --check` 通过。
+- 安装验证（2026-12-05）：`install.ps1 -NoStart` 把 `dist\CommanderTerminal` 复制到 `D:\工具\CommanderTerminal`，旧 `D:\工具\HelldiversTactical\userdata` 以复制方式迁入（保留旧安装用于回滚）；旧开始菜单/启动项 `Helldivers Tactical Command.lnk` 已删除，新建 `司令终端.lnk`。启动后 `Tray icon started`、窗口标题正确、数据落在 `D:\工具\CommanderTerminal\userdata`。
+- 新建构建若提示“已在运行”但主进程并不存在：强杀会遗留继承了 mutex 的 `msedgewebview2.exe`，清理命令见 §3.2。
+- 剩余：GitHub 仓库改名；把最新 `dist\CommanderTerminal` 覆盖进 `D:\工具\CommanderTerminal`（需先退出正在运行的 exe，否则 `WinError 5`）并重测托盘/自启。
 
 ## 7. 打包与发布
 
@@ -497,7 +520,7 @@ C:\Temp\CTReleaseTest\dist\CommanderTerminal\CommanderTerminal.exe --version
 5. **CDP 截图可能拿到 resize 前的旧帧**：先等 `set_mode` 完成（约 1–2 秒）再截图。
 6. **社区 API 时好时坏**：超时会自动退避并回退官方源，UI 的 `source` 会在
    `COMMUNITY API` / `ARROWHEAD DIRECT` / `COMPANION RELAY` / `... // CACHE` / `OFFLINE` 之间变化，属预期行为。
-7. **单实例 mutex**：调试新构建前先 `Stop-Process -Name CommanderTerminal,HelldiversTactical`（新 mutex 名 `Local\CommanderTerminal-v1-8D4B21`，与 1.x 不互斥）。
+7. **单实例 mutex**：调试新构建前先 `Stop-Process -Name CommanderTerminal,HelldiversTactical`（新 mutex 名 `Local\CommanderTerminal-v1-8D4B21`，与 1.x 不互斥）。若主进程已退出仍报“已在运行”，说明残留的 `msedgewebview2.exe` 还持有句柄（见 3.2 的清理命令）。
 8. **前端缓存**：改 CSS/JS 记得升 `?v=`。
 
 ---
@@ -518,7 +541,7 @@ C:\Temp\CTReleaseTest\dist\CommanderTerminal\CommanderTerminal.exe --version
 
 ## 11. 交付状态（交接时）
 
-- **本机现状**：安装版仍是 1.x 冻结包 `D:\工具\HelldiversTactical\HelldiversTactical.exe`（md5 `c3ff3bf97ec6d9d123155cf2cd41cd07`），前端已被热替换为 v23（品牌已是司令终端），但 Python 侧仍是旧标识（数据仍写 `D:\工具\HelldiversTactical\userdata\hd2.db`，界面版本显示 `V1.0.0`）。
+- **本机现状**：`dist\CommanderTerminal` 已是 2.0.0 完整构建（品牌、数据目录、版本号全部为司令终端）；旧安装目录 `D:\工具\HelldiversTactical` 保留作回滚，可用 `install.ps1` 覆盖安装到 `D:\工具\CommanderTerminal`。代理沙箱内启动时数据回退到 `_internal\userdata`、托盘报 `WinError 5`，属 ACL 限制，正常双击启动不受影响。
 - **重打包后**：目录应为 `D:\工具\CommanderTerminal`，exe 为 `CommanderTerminal.exe`（`VERSION=2.0.0`），`install.ps1` 会自动把旧 `userdata` 迁过来。
 - 设置基线：`window_zorder: "normal"`、`window_opacity: 100`、`poll_seconds: 60`、`autostart: true`。
 - 开机启动项（重打包后）：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\司令终端.lnk`

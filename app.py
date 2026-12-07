@@ -720,7 +720,7 @@ def main() -> int:
     LOG.info("Single-instance mutex acquired=%s", acquired)
     if not acquired:
         LOG.info("Another instance is already running; exiting")
-        SingleInstance.notify_running(WINDOW_TITLE, "绝地潜兵战术指挥终端已在运行。\n请在系统托盘或桌面挂件中打开。")
+        SingleInstance.notify_running(WINDOW_TITLE, "司令终端已在运行。\n请在系统托盘或桌面挂件中打开。")
         return 0
     try:
         controller = AppController()
