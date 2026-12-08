@@ -12,7 +12,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from hd2.events import Event, load_builtin, parse_infobox, parse_lolesports
+from hd2.events import Event, event_targets, load_builtin, parse_infobox, parse_lolesports
 from hd2.modules import load_registry
 from hd2.modules.events_mod import EventsModule
 
@@ -77,6 +77,8 @@ class LolesportsTests(unittest.TestCase):
         self.assertEqual(events[0].title, "BLG vs TES")
         self.assertEqual(events[0].stage, "BO3")
         self.assertEqual(events[0].game, "lol")
+        self.assertEqual(events[0].teams, ("BLG", "TES"))
+        self.assertEqual(events[0].as_dict(NOW)["teams"], ["BLG", "TES"])
 
     def test_ignores_bad_payloads(self) -> None:
         self.assertEqual(parse_lolesports(None), [])
@@ -158,6 +160,53 @@ class ModuleMergeTests(unittest.TestCase):
         payload = module.payload()
         self.assertEqual(payload["status"], "builtin")
         self.assertTrue(payload["items"])
+
+
+class TargetTests(unittest.TestCase):
+    def _board(self) -> dict:
+        return {
+            "id": "lol",
+            "items": [
+                {
+                    "id": "lol:A vs B:20270201",
+                    "title": "A vs B",
+                    "start_utc": "2027-02-01T10:00:00+00:00",
+                    "end_utc": "2027-02-01T12:00:00+00:00",
+                    "starts_in": 3600,
+                    "teams": ["A", "B"],
+                    "city": "Seoul",
+                },
+                {
+                    "id": "lol:B vs C:20270205",
+                    "title": "B vs C",
+                    "start_utc": "2027-02-05T10:00:00+00:00",
+                    "end_utc": "2027-02-05T12:00:00+00:00",
+                    "starts_in": 7200,
+                    "teams": ["B", "C"],
+                },
+            ],
+        }
+
+    def test_makes_event_and_team_targets(self) -> None:
+        targets = event_targets(self._board())
+        ids = [target["id"] for target in targets]
+        self.assertIn("event:lol:A vs B:20270201", ids)
+        self.assertIn("team:A", ids)
+        self.assertIn("team:B", ids)
+        self.assertIn("team:C", ids)
+        self.assertEqual(len([target for target in targets if target["kind"] == "event"]), 2)
+
+    def test_team_uses_next_match(self) -> None:
+        targets = {target["label"]: target for target in event_targets(self._board()) if target["kind"] == "team"}
+        # B plays twice; the earlier match must win.
+        self.assertEqual(targets["B"]["title"] if "title" in targets["B"] else targets["B"]["sub"], "A vs B")
+        self.assertEqual(targets["B"]["starts_in"], 3600)
+        self.assertEqual(targets["B"]["city"], "Seoul")
+
+    def test_targets_are_sorted_by_start(self) -> None:
+        targets = event_targets(self._board())
+        starts = [target["starts_in"] for target in targets if target["starts_in"] is not None]
+        self.assertEqual(starts, sorted(starts))
 
 
 if __name__ == "__main__":

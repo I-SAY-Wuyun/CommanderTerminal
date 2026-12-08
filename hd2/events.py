@@ -76,6 +76,8 @@ class Event:
     city: str = ""
     country: str = ""
     stage: str = ""
+    #: Team names this event is between, when the provider exposes them.
+    teams: tuple[str, ...] = ()
 
     @property
     def key(self) -> str:
@@ -92,6 +94,7 @@ class Event:
             "start_utc": iso(self.start),
             "end_utc": iso(self.end),
             "status": status,
+            "teams": list(self.teams),
             "starts_in": int((self.start - at).total_seconds()),
             "ends_in": int((self.end - at).total_seconds()),
             "source": self.source,
@@ -238,8 +241,14 @@ def parse_lolesports(payload: Any) -> list[Event]:
         stage = ""
         if best_of.get("count"):
             stage = f"BO{best_of.get('count')}"
-        team_a = (((match.get("match") or {}).get("teams") or [{}])[0] or {}).get("name")
-        team_b = (((match.get("match") or {}).get("teams") or [{}])[1] or {}).get("name")
+        raw_teams = (match.get("match") or {}).get("teams") or []
+        team_names = tuple(
+            str((team or {}).get("name") or (team or {}).get("code") or "").strip()
+            for team in raw_teams
+        )
+        team_names = tuple(name for name in team_names if name)
+        team_a = team_names[0] if len(team_names) > 0 else None
+        team_b = team_names[1] if len(team_names) > 1 else None
         title = f"{team_a} vs {team_b}" if team_a and team_b else name
         events.append(
             Event(
@@ -250,6 +259,7 @@ def parse_lolesports(payload: Any) -> list[Event]:
                 source="lolesports",
                 url="https://lolesports.com",
                 stage=stage,
+                teams=team_names,
             )
         )
     events.sort(key=lambda event: event.start)
@@ -320,3 +330,56 @@ def _combine(statuses: Iterable[str]) -> str:
         if wanted in statuses:
             return wanted
     return "offline"
+
+
+def event_targets(board: dict) -> list[dict]:
+    """Turn one game's calendar into selectable countdown targets.
+
+    Events become ``event:`` targets; teams mentioned by provider rows become
+    ``team:`` targets pointing at their next match.  Every target carries the
+    same fields so the renderer can tick them with one code path.
+    """
+    targets: list[dict] = []
+    teams: dict[str, dict] = {}
+    for item in board.get("items") or []:
+        if not isinstance(item, dict) or not item.get("start_utc"):
+            continue
+        starts_in = item.get("starts_in")
+        start_in = starts_in if isinstance(starts_in, int) else None
+        targets.append(
+            {
+                "id": f"event:{item.get('id') or item.get('title')}",
+                "game": board.get("id"),
+                "kind": "event",
+                "label": str(item.get("title") or ""),
+                "sub": str(item.get("stage") or item.get("source") or ""),
+                "start_utc": item.get("start_utc"),
+                "end_utc": item.get("end_utc"),
+                "starts_in": start_in,
+                "city": item.get("city") or "",
+                "country": item.get("country") or "",
+                "teams": list(item.get("teams") or []),
+            }
+        )
+        for raw_team in item.get("teams") or []:
+            team = str(raw_team).strip()
+            if not team:
+                continue
+            current = teams.get(team)
+            if current is None or (start_in is not None and (current["starts_in"] is None or start_in < current["starts_in"])):
+                teams[team] = {
+                    "id": f"team:{team}",
+                    "game": board.get("id"),
+                    "kind": "team",
+                    "label": team,
+                    "sub": str(item.get("title") or ""),
+                    "start_utc": item.get("start_utc"),
+                    "end_utc": item.get("end_utc"),
+                    "starts_in": start_in,
+                    "city": item.get("city") or "",
+                    "country": item.get("country") or "",
+                    "teams": list(item.get("teams") or []),
+                }
+    targets.extend(teams.values())
+    targets.sort(key=lambda target: (target["starts_in"] is None, target["starts_in"] or 0))
+    return targets

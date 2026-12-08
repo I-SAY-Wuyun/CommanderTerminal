@@ -27,6 +27,8 @@
     widgetPane: 'mo',
     widgetAlert: null,
     events: null,
+    evPrimary: {},
+    evPickerGame: '',
     mode: 'widget',
     alertQueue: [],
     alertOpen: false,
@@ -141,6 +143,7 @@
     APP.autostart = !!payload.autostart;
     APP.version = payload.version || APP.version;
     APP.events = payload.events || null;
+    try { APP.evPrimary = JSON.parse(localStorage.getItem('ev.primary') || '{}') || {}; } catch (err) { APP.evPrimary = {}; }
     APP.mode = payload.mode === 'expanded' ? 'expanded' : 'widget';
     APP.history = payload.history || [];
     applySettings();
@@ -266,6 +269,20 @@
     $('#refresh-btn').addEventListener('click', refreshData);
     const evRefresh = $('#ev-refresh');
     if (evRefresh) evRefresh.addEventListener('click', refreshEvents);
+    const evView = $('#view-events');
+    if (evView) {
+      evView.addEventListener('click', (event) => {
+        const add = event.target.closest('[data-ev-add]');
+        if (add) { APP.evPickerGame = add.dataset.evAdd; renderEventPicker(); return; }
+        const pick = event.target.closest('[data-ev-pick]');
+        if (pick) { evToggleWatch(pick.dataset.evGame, pick.dataset.evPick); return; }
+        const unpin = event.target.closest('[data-ev-unpin]');
+        if (unpin) { event.stopPropagation(); evToggleWatch(unpin.dataset.evGame, unpin.dataset.evUnpin); return; }
+        const target = event.target.closest('[data-ev-target]');
+        if (target) { evSetPrimary(target.dataset.evGame, target.dataset.evTarget); return; }
+        if (event.target.closest('[data-ev-close]')) { APP.evPickerGame = ''; renderEventPicker(); }
+      });
+    }
     $('#shortcut-btn').addEventListener('click', createShortcut);
     $('#map-zoom-in').addEventListener('click', () => APP.map && APP.map.zoomBy(1.25));
     $('#map-zoom-out').addEventListener('click', () => APP.map && APP.map.zoomBy(0.8));
@@ -639,7 +656,7 @@
 
   /* ── events module ──────────────────────────────────────────────────── */
   const EVENT_STATUS = {
-    fresh: '在线', cache: '缓存', stale: '缓存', backoff: '限流等待', offline: '离线', builtin: '离线赛历', idle: '待刷新'
+    fresh: '在线', cache: '缓存', stale: '缓存', backoff: '限流等待', offline: '离线', builtin: '离线赛历', idle: '待同步'
   };
 
   function evDate(value) {
@@ -648,6 +665,17 @@
     const mm = String(date.getMonth() + 1).padStart(2, '0');
     const dd = String(date.getDate()).padStart(2, '0');
     return `${mm}.${dd}`;
+  }
+
+  function evShort(value) {
+    const delta = Math.floor((new Date(value).getTime() - Date.now()) / 1000);
+    if (!Number.isFinite(delta)) return '—';
+    if (delta <= 0) return 'LIVE';
+    const days = Math.floor(delta / 86400);
+    const hours = Math.floor((delta % 86400) / 3600);
+    if (days > 0) return `${days}D ${hours}H`;
+    const minutes = Math.floor((delta % 3600) / 60);
+    return `${hours}H ${minutes}M`;
   }
 
   function evRemaining(value) {
@@ -668,20 +696,115 @@
     </div>`;
   }
 
+  function evTag(game, target, primary) {
+    const short = target.starts_in === null ? '—' : evShort(target.start_utc);
+    return `<span class="ev-tag${primary ? ' is-primary' : ''}">
+      <button class="ev-tag-main" data-ev-target="${esc(target.id)}" data-ev-game="${esc(game.id)}" title="设为主倒计时">
+        <i class="ev-tag-kind">${target.kind === 'team' ? '队' : '赛'}</i>
+        <span class="ev-tag-label">${esc(target.label)}</span>
+        <span class="ev-tag-count" data-ev-start="${esc(target.start_utc)}" data-ev-short="1">${esc(short)}</span>
+      </button>
+      <button class="ev-tag-x" data-ev-unpin="${esc(target.id)}" data-ev-game="${esc(game.id)}" title="取消关注">×</button>
+    </span>`;
+  }
+
   function evCard(game) {
     const items = game.items || [];
     const accent = game.accent || '#4cc2ff';
     const chip = EVENT_STATUS[game.status] || game.status || '—';
-    const rows = items.length
-      ? items.map((item) => evItem(item, accent)).join('')
-      : `<div class="ev-empty"><b>赛历待公布</b>${esc(game.error ? '数据源暂不可达，稍后刷新重试。' : '尚未发布新的赛程。')}</div>`;
-    return `<section class="ev-card" style="--ev-accent:${esc(accent)}">
-      <div class="ev-card-head">
+    const targets = game.targets || [];
+    const watch = game.watch || [];
+    const primaryId = APP.evPrimary[game.id];
+    const primary = targets.find((target) => target.id === primaryId)
+      || targets.find((target) => target.kind === 'event')
+      || targets[0]
+      || null;
+    let hero;
+    if (primary) {
+      const live = (primary.starts_in !== null && primary.starts_in <= 0);
+      hero = `<div class="ev-primary">
+        <div class="ev-primary-row">
+          <span class="ev-primary-label">${primary.kind === 'team' ? 'TEAM NEXT MATCH' : 'NEXT EVENT'}</span>
+          <span class="ev-primary-kind">${primary.kind === 'team' ? '队伍' : '赛事'}</span>
+        </div>
+        <div class="ev-primary-title">${esc(primary.label)}</div>
+        <div class="ev-count ev-primary-count${live ? ' is-live' : ''}" ${live ? '' : `data-ev-start="${esc(primary.start_utc)}"`}>${live ? 'LIVE' : evRemaining(primary.start_utc)}</div>
+        <div class="ev-primary-sub">${primary.kind === 'event'
+          ? `${evDate(primary.start_utc)} → ${evDate(primary.end_utc)}${primary.city ? ' · ' + esc(primary.city) : ''}`
+          : `${evDate(primary.start_utc)} · ${esc(primary.sub || '')}`}</div>
+      </div>`;
+    } else {
+      hero = `<div class="ev-primary is-empty"><b>赛历待公布</b><span>${esc(game.error ? '数据源暂不可达，稍后刷新重试。' : '尚未发布新的赛程。')}</span></div>`;
+    }
+    const tags = watch.map((target) => evTag(game, target, primary && target.id === primary.id)).join('');
+    const follow = watch.length
+      ? `<button class="ev-watch-add is-quiet" data-ev-add="${esc(game.id)}">+ 继续关注</button>`
+      : `<button class="ev-watch-add" data-ev-add="${esc(game.id)}">+ 关注队伍 / 赛事</button>`;
+    return `<section class="ev-card" style="--ev-accent:${esc(accent)}" data-ev-card="${esc(game.id)}">
+      <header class="ev-card-head">
         <div class="ev-game">${esc(game.cn || game.name)}<b>${esc(game.name)}</b></div>
         <div class="ev-chip ${game.status === 'offline' ? '' : 'is-online'}">${esc(chip)}</div>
+      </header>
+      ${hero}
+      <div class="ev-watch">
+        <span class="ev-watch-label">关注</span>
+        <div class="ev-watch-tags">${tags}</div>
+        ${follow}
       </div>
-      ${rows}
     </section>`;
+  }
+
+  function evPickerTargets(game) {
+    const targets = game.targets || [];
+    const events = targets.filter((target) => target.kind === 'event');
+    const teams = targets.filter((target) => target.kind === 'team');
+    const row = (target) => {
+      const pinned = (game.watch || []).some((item) => item.id === target.id);
+      return `<button class="ev-pick${pinned ? ' is-on' : ''}" data-ev-pick="${esc(target.id)}" data-ev-game="${esc(game.id)}">
+        <i class="ev-tag-kind">${target.kind === 'team' ? '队' : '赛'}</i>
+        <span class="ev-pick-label">${esc(target.label)}</span>
+        <span class="ev-pick-sub">${esc(target.kind === 'team' ? (target.sub || '') : evDate(target.start_utc))}</span>
+        <span class="ev-pick-mark">${pinned ? '已关注' : '+'}</span>
+      </button>`;
+    };
+    const groups = [];
+    if (events.length) groups.push(`<div class="ev-pick-group"><b>赛事</b>${events.map(row).join('')}</div>`);
+    if (teams.length) groups.push(`<div class="ev-pick-group"><b>队伍</b>${teams.map(row).join('')}</div>`);
+    if (!groups.length) groups.push('<div class="ev-pick-empty">还没有可关注的队伍或赛事：队伍列表来自在线赛程，Liquipedia/lolesports 可达后会自动出现。</div>');
+    return groups.join('');
+  }
+
+  function renderEventPicker() {
+    const box = $('#ev-picker');
+    if (!box) return;
+    const gameId = APP.evPickerGame;
+    const game = ((APP.events && APP.events.games) || []).find((item) => item.id === gameId);
+    if (!gameId || !game) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="ev-scrim" data-ev-close="1"></div>
+      <div class="ev-pick-dialog">
+        <div class="ev-pick-head">
+          <div><b>${esc(game.cn || game.name)}</b><span>选择要挂到卡片上的倒计时</span></div>
+          <button class="ev-pick-close" data-ev-close="1">×</button>
+        </div>
+        <div class="ev-pick-body">${evPickerTargets(game)}</div>
+      </div>`;
+  }
+
+  function evSetPrimary(gameId, targetId) {
+    APP.evPrimary[gameId] = targetId;
+    try { localStorage.setItem('ev.primary', JSON.stringify(APP.evPrimary)); } catch (err) { /* private mode */ }
+    renderEventBoard();
+  }
+
+  async function evToggleWatch(gameId, targetId) {
+    if (!apiReady()) { toast('桥接未就绪，稍后再试。', 'error'); return; }
+    try {
+      const payload = await callApi('toggle_event_watch', gameId, targetId);
+      if (payload) { APP.events = payload; renderEventBoard(); }
+    } catch (err) {
+      toast('关注保存失败，请查看日志。', 'error');
+    }
   }
 
   function renderEventBoard() {
@@ -710,6 +833,7 @@
         ? `LAST SYNC ${stamp.replace('T', ' ').replace('Z', ' UTC')} · ${games.length} SOURCE(S) · ${items} EVENT(S)`
         : (items ? `内置离线赛历 · ${games.length} 个来源 · ${items} 项赛事 · 等待在线同步` : 'NO SYNC YET');
     }
+    renderEventPicker();
     renderEventWidget();
   }
 
@@ -753,7 +877,7 @@
 
   function tickEvents() {
     $$('[data-ev-start]').forEach((el) => {
-      const value = evRemaining(el.dataset.evStart);
+      const value = el.dataset.evShort ? evShort(el.dataset.evStart) : evRemaining(el.dataset.evStart);
       el.textContent = value;
       if (value === 'LIVE') el.classList.add('is-live');
     });

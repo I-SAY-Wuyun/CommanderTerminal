@@ -1,7 +1,7 @@
 # 司令终端 Commander Terminal — 交接文档
 
 > 交接范围：项目定位、架构、关键实现决策、已知陷阱、构建发布流程、后续可做项。
-> 文档基于 v1.0.0 的交付状态编写，并叠加置顶/拖动修复、挂件 v2、M0 地基记录，2026-12-05 的产品改名「司令终端 Commander Terminal」与双配色改造（v2.0.0），以及 2026-12-08 的赛事模块（v2.1.0）。
+> 文档基于 v1.0.0 的交付状态编写，并叠加置顶/拖动修复、挂件 v2、M0 地基记录，2026-12-05 的产品改名「司令终端 Commander Terminal」与双配色改造（v2.0.0），以及 2026-12-08 的赛事模块（v2.1.0）与赛事关注卡片（v2.2.0）。
 
 ---
 
@@ -360,7 +360,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 | 产品名 | `APP_NAME = "Commander Terminal"` / `APP_NAME_ZH = "司令终端"` |
 | 标识 | `APP_ID = "CommanderTerminal"`；`LEGACY_APP_ID = "HelldiversTactical"`（仅用于迁移旧数据） |
 | 窗口标题 | `WINDOW_TITLE = "司令终端 // COMMANDER TERMINAL"`（`FindWindowW` 依赖该常量） |
-| 版本 | `VERSION = "2.1.0"`（`hd2/__init__.py` 同步） |
+| 版本 | `VERSION = "2.2.0"`（`hd2/__init__.py` 同步） |
 | 单实例 | `MUTEX_NAME = "Local\CommanderTerminal-v1-8D4B21"`（与旧版不再互斥，升级期可并存） |
 | 数据目录 | `COMMANDER_DATA_DIR` → 便携 `userdata/` → `%LOCALAPPDATA%\CommanderTerminal` → …；首次启动从旧目录拷 `settings.json`、`state/`、`alerts.json` |
 | exe / 安装目录 | `CommanderTerminal.exe`、`D:\工具\CommanderTerminal`、开始菜单与启动项 `司令终端.lnk` |
@@ -405,7 +405,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 
 ### 6.4 资源缓存
 
-`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=18` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11、v2 外壳 11→13、模块坞 13→14、HD2 降级+蓝白配色 14→15、挂件层级同步 15→16、挂件三层与类名修复 16→18、品牌归属修正 18→25、浅色母壳与模块级整窗换肤 25→36；`clock.js` 未改仍为 `?v=3`）。
+`index.html` 以 `?mode=widget&v=<unix时间戳>` 加载；CSS/JS 用 `?v=18` 版本号（挂件改版 4→5、阵营配色/logo 资产 5→6、窗口层级三态 6→7、置底点击回沉 7→8、告警横幅与顶栏截断修复 8→11、v2 外壳 11→13、模块坞 13→14、HD2 降级+蓝白配色 14→15、挂件层级同步 15→16、挂件三层与类名修复 16→18、品牌归属修正 18→25、浅色母壳与模块级整窗换肤 25→36、赛事卡片 36→44、赛事关注卡片 44→48；`clock.js` 未改仍为 `?v=3`）。
 **改了前端务必同时升 `?v=` 版本号**，否则 WebView2 会命中旧缓存（本项目已踩过：页面结构不变但 JS 未更新）。
 
 ---
@@ -413,7 +413,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 ### 6.2.6 打包验证与截图重拍（2026-12-05）
 
 - 本机 Store 版 Python 3.11 已具备 `pywebview`、`Pillow`、`pystray`、`PyInstaller 6.22.3`、`pythonnet`，`build.ps1` 在约 25 秒内完成 onedir 构建：`dist\CommanderTerminal\CommanderTerminal.exe` + `_internal` + `docs` + `README.md` + `CommanderTerminal.exe.config`。
-- 启动校验：窗口标题 `司令终端 // COMMANDER TERMINAL`，`TERMINAL CONTROL` 显示 `V2.1.0`，`Bridge.bootstrap()` 的 `version` 为 `2.1.0`，数据目录 `%LOCALAPPDATA%\CommanderTerminal`，1.x 的 `settings.json`/`state/alerts.json` 自动迁移。
+- 启动校验：窗口标题 `司令终端 // COMMANDER TERMINAL`，`TERMINAL CONTROL` 显示 `V2.2.0`，`Bridge.bootstrap()` 的 `version` 为 `2.2.0`，数据目录 `%LOCALAPPDATA%\CommanderTerminal`，1.x 的 `settings.json`/`state/alerts.json` 自动迁移。
 - 代理沙箱副作用（仅影响本会话验证，不影响真实用户）：`%LOCALAPPDATA%` 与 `TEMP` 对被沙箱启动的 exe 不可写，`_can_use()` 返回 false 后回退 `_internal\userdata`；`pystray` 报 `WinError 5`。用 `HD2_DEBUG_DATA=1` 可打印候选目录。
 - 截图：用打包版 + `HD2_DEVTOOLS=1`（CDP 9223）重拍 `docs/screenshot-{command,map,clock,intel,events,notes,settings,alert,widget,widget-mo,widget-notes}.png`，其中 `intel` 为新增；告警图通过 `HD2.receive({type:'alerts',...})` 注入后截取。
 - 校验：`static_check.py` 增加双主题/品牌/构建戳断言；`python -m unittest discover -s tests -t .` 31 OK；`node --check` 通过。
@@ -472,6 +472,29 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 - `install.ps1 -NoStart` 覆盖安装到 `D:\工具\CommanderTerminal`；安装版 `TERMINAL CONTROL` 显示 `V2.1.0`，赛事页渲染 2 张卡片（R6 内置 SI 2027 倒计时、LoL「赛历待公布」），右上角状态「离线赛历」。
 - 手动刷新路测：按钮进入「↻ 同步中…」并禁用，约 6 秒后复位；Liquipedia 429 时自动回落内置赛历，不阻塞 UI。
 - 提交 `ed4aebc`；`git push` 到 `origin/main`。
+
+### 6.2.10 赛事关注卡片（2026-12-08，v2.2.0）
+
+用户反馈：赛事页要「大卡片、一行两张」，并且卡片内可以选定队伍 / 赛事等不同要素做倒计时，选中后作为小标签挂在卡片下。
+
+**布局**：`#ev-grid` 改为 `repeat(2, minmax(0, 1fr))`、`max-width: 1200px`、卡片 `min-height: 250px`；卡内结构变为「游戏头 → 主倒计时（NEXT EVENT / TEAM NEXT MATCH + 标题 + 42px 倒计时 + 日期城市）→ 关注标签行」。小挂件保持单条倒计时不变。
+
+**关注模型**：
+
+- `hd2/events.py::event_targets(board)` 把每个 game 的 `items` 展开成统一 target：`event:<id>` 与 `team:<name>`；队伍取该队最近一场（按 `starts_in` 升序），target 字段 `id/kind/label/sub/start_utc/end_utc/starts_in/city/country/teams`。
+- `Event` 增加 `teams` 字段，`parse_lolesports()` 从 `match.teams[].name/code` 填充并写进 `as_dict`；Liquipedia 赛历暂无队伍字段，队伍 target 会随 lolesports 解封自动出现。
+- 关注列表持久化在 `settings.json` 的 `events_watch: {"r6": [...], "lol": [...]}`；`AppController.toggle_event_watch(game, target_id)` 增删并 `save_settings()`，`Bridge.toggle_event_watch` 返回整份 `events_payload()`，前端直接替换。
+- `events_payload()` 为每个 game 附 `targets` 与 `watch`（按 id 过滤）；主倒计时选择存 `localStorage["ev.primary"]`。
+
+**前端**：`evCard` 重写；新增 `evShort()`（`54D 19H` 紧凑倒计时）、`evTag/evPickerTargets/renderEventPicker/evSetPrimary/evToggleWatch`；点击 `+ 关注队伍 / 赛事` 打开居中弹层（`.ev-scrim` + `.ev-pick-dialog`），按「赛事 / 队伍」分组，已关注标 `已关注`；标签点击设为主倒计时，`×` 取消关注；`tickEvents()` 通过 `data-ev-short` 同时刷新主倒计时与标签。
+
+**验证**：
+
+- `tests/test_events.py` 增加 3 项：event/team target 生成、队伍取最近一场、target 排序；`parse_lolesports` 断言 `teams == ("BLG", "TES")`；全套 45 项通过，`static_check` 通过。
+- 源码版实测：点关注 → `tags=1`；`×` → `tags=0`；重开弹层再关注 → 标签恢复；点标签设主倒计时无异常；SQLite/settings 持久化生效（重启后仍保留）。
+- 版本 `?v=44 → ?v=48`，功能版本 `2.2.0`；截图 `docs/screenshot-events.png`、`docs/screenshot-events-picker.png`。
+
+**已知限制**：当前只有 1 条内置赛事（SI 2027），所以关注标签页只展示 1 个赛事 target；队伍分组要等 lolesports/Liquipedia 可达后才有数据，UI 会显示空态提示。
 
 **已知限制**：LoL 2027 赛程尚未公布，且 lolesports 在本机被 Forbidden，因此该卡片显示「赛历待公布」；R6 依赖内置的 SI 2027 一条。等 Liquipedia 解封或换到可用的 key 后，刷新按钮会自动把在线行合并进来，无需改代码。
 

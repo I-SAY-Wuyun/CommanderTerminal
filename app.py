@@ -34,6 +34,7 @@ from hd2.config import (
     normalize_zorder,
     save_settings,
 )
+from hd2.events import event_targets
 from hd2.modules import ModuleRegistry, load_registry
 from hd2.scheduler import Scheduler
 from hd2.util import iso, now_utc
@@ -431,20 +432,40 @@ class AppController:
     def events_payload(self) -> dict:
         """Aggregate every events-module calendar for the events page/widget."""
         games: list[dict] = []
+        watch = self.settings.get("events_watch") or {}
         for game in self.registry.games():
             module = self.registry.get(game.id)
             payload = getattr(module, "payload", None)
             if not callable(payload):
                 continue
             try:
-                games.append(payload())
+                board = payload()
             except Exception as exc:  # noqa: BLE001 - one bad calendar must not blank the page
                 LOG.warning("Events payload failed for %r: %s", game.id, exc)
+                continue
+            targets = event_targets(board)
+            pinned = [target for target in targets if target["id"] in (watch.get(game.id) or [])]
+            board["targets"] = targets
+            board["watch"] = pinned
+            games.append(board)
         return {
             "games": games,
             "generated_utc": iso(now_utc()),
             "feature": bool(self.features.get("events")),
         }
+
+    def toggle_event_watch(self, game: str, target_id: str) -> dict:
+        """Pin/unpin one team or tournament for a game and return the new board."""
+        watch = dict(self.settings.get("events_watch") or {})
+        ids = [str(item) for item in (watch.get(game) or [])]
+        if target_id in ids:
+            ids = [item for item in ids if item != target_id]
+        elif target_id:
+            ids.append(str(target_id))
+        watch[game] = ids
+        self.settings["events_watch"] = watch
+        save_settings(self.settings)
+        return self.events_payload()
 
     def refresh_events(self, force: bool = True) -> dict:
         """Sync every events module, then push the fresh calendar to the UI."""
@@ -616,6 +637,10 @@ class Bridge:
     def events(self) -> dict:
         """Calendar for the events module (page + widget)."""
         return self._controller.events_payload()
+
+    def toggle_event_watch(self, game: str, target_id: str) -> dict:
+        """Pin or unpin a team/tournament countdown target."""
+        return self._controller.toggle_event_watch(str(game), str(target_id))
 
     def refresh_events(self) -> dict:
         """Manual refresh: sync in the background, UI gets a push when done."""
@@ -851,7 +876,6 @@ def main() -> int:
         return 1
     finally:
         instance.release()
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

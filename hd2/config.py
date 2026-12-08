@@ -13,7 +13,7 @@ APP_NAME = "Commander Terminal"
 APP_NAME_ZH = "司令终端"
 APP_ID = "CommanderTerminal"
 LEGACY_APP_ID = "HelldiversTactical"
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 # Native window lookups (FindWindowW) and the tray both key off this string,
 # so the title must stay unique per running build.
 WINDOW_TITLE = "司令终端 // COMMANDER TERMINAL"
