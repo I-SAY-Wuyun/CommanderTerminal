@@ -466,6 +466,13 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 - 测试：新增 `tests/test_events.py` 11 项（infobox/lolesports 解析、内置赛历、merge 优先级、provider 失败回落）；`tests/test_m0.py` 的占位断言改为 r6/lol 已接线、ow2 仍为占位。全套 42 项通过，`static_check` 通过。
 - 版本 `?v=37 → ?v=44`，功能版本 `2.1.0`。截图：`docs/screenshot-events.png`、`docs/screenshot-widget-events.png`。
 
+**部署验证（2026-12-08）**：
+
+- `powershell -File ./build.ps1` 通过（PyInstaller onedir，版本 2.1.0）；`dist\CommanderTerminal\_internal\data\events.json` 已随包。
+- `install.ps1 -NoStart` 覆盖安装到 `D:\工具\CommanderTerminal`；安装版 `TERMINAL CONTROL` 显示 `V2.1.0`，赛事页渲染 2 张卡片（R6 内置 SI 2027 倒计时、LoL「赛历待公布」），右上角状态「离线赛历」。
+- 手动刷新路测：按钮进入「↻ 同步中…」并禁用，约 6 秒后复位；Liquipedia 429 时自动回落内置赛历，不阻塞 UI。
+- 提交 `ed4aebc`；`git push` 到 `origin/main`。
+
 **已知限制**：LoL 2027 赛程尚未公布，且 lolesports 在本机被 Forbidden，因此该卡片显示「赛历待公布」；R6 依赖内置的 SI 2027 一条。等 Liquipedia 解封或换到可用的 key 后，刷新按钮会自动把在线行合并进来，无需改代码。
 
 ## 7. 打包与发布
