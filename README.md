@@ -60,11 +60,15 @@
 
 ## ▚▚ 模块货架 // MODULE BAY
 
-指挥台顶栏是三个平级模块：`HD2 战术终端`、`赛事倒计时`、`备忘录`。HD2 的四个页面（`战况` / `银河图` / `情报` / `时钟`）收在它自己的子导航里——HD2 只是程序里的一个模块，不是外壳本身。后两个模块是为多游戏终端预留的席次，地基（SQLite 存储、调度器、限速 HTTP、模块注册表）已铺好，业务代码一到位即可接线。
+指挥台顶栏是三个平级模块：`HD2 战术终端`、`赛事倒计时`、`备忘录`。HD2 的四个页面（`战况` / `银河图` / `情报` / `时钟`）收在它自己的子导航里——HD2 只是程序里的一个模块，不是外壳本身。
+
+**赛事倒计时**（v2.1.0 上线）：彩虹六号与英雄联盟的下一场大赛，大窗是两列卡片、小窗是单条倒计时，倒计时按秒走。数据优先取 Liquipedia / lolesports，取不到时回落到随包的 `data/events.json`，页面会如实标注「离线赛历」；`↻ 刷新赛程` 手动触发同步，调度器每 30 分钟兜底一次。
+
+![赛事倒计时](docs/screenshot-events.png)
+
+**备忘录**仍是为多游戏终端预留的席次：地基（SQLite 存储、调度器、限速 HTTP、模块注册表）已铺好，业务代码一到位即可接线；占位页会写明 `STATUS OFFLINE · SCHEMA v1 · SPEC ROADMAP 4.1`，并受 `features.notes` 开关控制。
 
 ![模块占位](docs/screenshot-notes.png)
-
-占位页会如实写明状态：`STATUS OFFLINE · SCHEMA v1 · SPEC ROADMAP 4.1`，并受 `features.notes` / `features.events` 开关控制。真理部不发布未经证实的数据。
 
 ## ▚▚ 终端配置 // SETTINGS
 
@@ -141,7 +145,7 @@ Python 3.11 · pywebview 6（WebView2 / winforms）· ctypes 直调 User32 / Dwm
 - 窗口能力全部走原生 Win32：无边框、隐藏任务栏、DPI 感知、整窗透明度（`LWA_ALPHA`）、窗口层级与「置底保持」看护线程、任务栏闪烁。
 - 前端零依赖：像素辉光管字形是手写 5×7 点阵 + CSS 辉光，银河地图是 Canvas 手绘。
 - **双主题机制**：母壳变量在 `web/css/style.css` 的 `:root`；HD2 子程序用 `[data-program="hd2"]` 作用域整组覆写回旧配色；`web/css/shell-light.css` 负责纸白蓝母壳与 `body.hd2-theme` 的整窗换肤。`web/css/hd2-legacy.css` 由 `memory/tools/hd2_theme.py` 对比 12-01 前的样式表自动生成，`hd2-overrides.css` 放少量手写修正。改主题时先改母壳变量，再跑一次生成器。
-- v2 地基已落地：SQLite 存储、单线程调度器、带限速/ETag/退避的 HTTP 层、多游戏模块注册表。备忘录、赛事、赛季倒计时尚未开工，见 [docs/ROADMAP-v2.md](docs/ROADMAP-v2.md)。
+- v2 地基已落地：SQLite 存储、单线程调度器、带限速/ETag/退避的 HTTP 层、多游戏模块注册表。赛事倒计时已上线；备忘录与赛季提醒尚未开工，见 [docs/ROADMAP-v2.md](docs/ROADMAP-v2.md)。
 
 ## ▚▚ 编制目录 // MANIFEST
 

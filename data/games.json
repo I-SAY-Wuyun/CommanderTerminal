@@ -6,7 +6,9 @@
       "id": "hd2",
       "name": "Helldivers 2",
       "cn": "绝地潜兵 2",
-      "kind": ["war"],
+      "kind": [
+        "war"
+      ],
       "module": "hd2",
       "enabled": true,
       "accent": "#4cc2ff",
@@ -16,25 +18,47 @@
       "id": "r6",
       "name": "Rainbow Six Siege",
       "cn": "彩虹六号：围攻",
-      "kind": ["esports", "season"],
-      "enabled": false,
+      "kind": [
+        "esports",
+        "season"
+      ],
+      "enabled": true,
       "accent": "#9fd0ff",
-      "liquipedia": "rainbowsix"
+      "liquipedia": "rainbowsix",
+      "module": "events",
+      "source": "liquipedia",
+      "wiki": "rainbowsix",
+      "pinned": [
+        "Six Invitational/2027"
+      ],
+      "discover": true,
+      "max_pages": 8
     },
     {
       "id": "lol",
       "name": "League of Legends",
       "cn": "英雄联盟",
-      "kind": ["esports"],
-      "enabled": false,
+      "kind": [
+        "esports"
+      ],
+      "enabled": true,
       "accent": "#c9a227",
-      "source": "esports-api.lolesports.com"
+      "source": "liquipedia",
+      "module": "events",
+      "wiki": "leagueoflegends",
+      "pinned": [
+        "World Championship/2027"
+      ],
+      "discover": true,
+      "max_pages": 8
     },
     {
       "id": "ow2",
       "name": "Overwatch 2",
       "cn": "守望先锋 2",
-      "kind": ["season"],
+      "kind": [
+        "season"
+      ],
       "enabled": false,
       "accent": "#f99e1a"
     }

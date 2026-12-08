@@ -6,10 +6,10 @@
   <meta name="color-scheme" content="dark">
   <title>司令终端 // COMMANDER TERMINAL</title>
   <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=36">
-  <link rel="stylesheet" href="css/hd2-legacy.css?v=36">
-  <link rel="stylesheet" href="css/hd2-overrides.css?v=36">
-  <link rel="stylesheet" href="css/shell-light.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=44">
+  <link rel="stylesheet" href="css/hd2-legacy.css?v=44">
+  <link rel="stylesheet" href="css/hd2-overrides.css?v=44">
+  <link rel="stylesheet" href="css/shell-light.css?v=44">
 </head>
 <body class="mode-widget">
   <div class="scanlines" aria-hidden="true"></div>
@@ -27,7 +27,7 @@
         </div>
         <div>
           <div class="widget-title">司令终端</div>
-          <div class="widget-sub">COMMANDER TERMINAL // 多程序速报 <i class="widget-build">v36</i></div>
+          <div class="widget-sub">COMMANDER TERMINAL // 多程序速报 <i class="widget-build">v44</i></div>
         </div>
       </div>
       <div class="widget-head-right">
@@ -73,10 +73,11 @@
           </div>
         </section>
         <section class="widget-pane" id="wpane-events" data-wpane="events">
-          <div class="widget-stub">
-            <div class="stub-kicker">EVENTS MODULE <b>//</b> 赛事</div>
-            <div class="stub-title" data-stub-title="events">模块未启用</div>
-            <div class="stub-sub" data-stub-sub="events">等待接线</div>
+          <div class="wev">
+            <div class="wev-head"><span id="wev-tag">EVENTS // 赛事</span><b id="wev-state">—</b></div>
+            <div class="wev-title" id="wev-title">赛历待公布</div>
+            <div class="wev-count mono" id="wev-count">--:--:--</div>
+            <div class="wev-sub" id="wev-sub">—</div>
           </div>
         </section>
       </div>
@@ -110,7 +111,7 @@
         </div>
         <div class="brand-copy">
           <div class="brand-title">司令终端</div>
-          <div class="brand-sub">COMMANDER TERMINAL <b>//</b> 多程序速报外壳 <i class="brand-build">v36</i></div>
+          <div class="brand-sub">COMMANDER TERMINAL <b>//</b> 多程序速报外壳 <i class="brand-build">v44</i></div>
         </div>
       </div>
 
@@ -420,21 +421,23 @@
           </div>
         </section>
 
-        <section class="view stub-view" id="view-events" data-view-panel="events">
+        <section class="view ev-view" id="view-events" data-view-panel="events">
           <div class="view-head">
             <div>
               <div class="eyebrow">EVENTS MODULE <b>//</b> 赛事日程</div>
-              <h1>赛事 <span>EVENTS</span></h1>
+              <h1>赛事倒计时 <span>EVENTS</span></h1>
             </div>
             <div class="view-code mono" data-module-state="events">OFFLINE</div>
           </div>
-          <div class="stub-panel">
-            <div class="stub-glyph" aria-hidden="true">◆</div>
-            <div class="stub-title" data-stub-title="events">模块尚未启用</div>
-            <p class="stub-text">赛事倒计时（彩虹六号：围攻 + 英雄联盟，北京时间，手动刷新）计划随 1.2.0 版本上线。数据源无需任何 API key。</p>
-            <div class="stub-sources" id="events-sources" aria-label="来源模块"></div>
-            <div class="stub-meta mono">STATUS <b>OFFLINE</b> · SOURCES <b>LOLESPORTS / LIQUIPEDIA</b></div>
+          <div class="ev-toolbar">
+            <div class="ev-updated mono" id="ev-updated">—</div>
+            <div class="ev-actions">
+              <button class="btn" id="ev-refresh" type="button">↻ 刷新赛程</button>
+              <a class="btn btn-primary" id="ev-source" href="https://liquipedia.net/rainbowsix/Portal:Tournaments" target="_blank" rel="noopener">打开 LIQUIPEDIA</a>
+            </div>
           </div>
+          <div class="ev-grid" id="ev-grid"></div>
+          <div class="ev-note mono" id="ev-note">刷新会先尝试在线赛历；不可达时使用随包离线赛历。</div>
         </section>
       </section>
     </main>
@@ -487,6 +490,6 @@
 
   <script src="js/clock.js?v=3"></script>
   <script src="js/map.js?v=6"></script>
-  <script src="js/app.js?v=36"></script>
+  <script src="js/app.js?v=44"></script>
 </body>
 </html>

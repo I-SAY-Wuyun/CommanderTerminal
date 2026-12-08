@@ -218,10 +218,13 @@ class BundledRegistryTests(unittest.TestCase):
         self.assertEqual(ids, ["hd2", "r6", "lol", "ow2"])
         described = {row["id"]: row for row in registry.describe()}
         self.assertTrue(described["hd2"]["available"])
-        # Placeholders must stay listed even though their modules do not exist yet.
-        for placeholder in ("r6", "lol", "ow2"):
-            self.assertIn(placeholder, described)
-            self.assertFalse(described[placeholder]["available"])
+        # r6/lol now carry the events module; ow2 stays a data-only placeholder.
+        for game_id in ("r6", "lol"):
+            self.assertIn(game_id, described)
+            self.assertTrue(described[game_id]["available"])
+            self.assertEqual(described[game_id]["module"], "events")
+        self.assertIn("ow2", described)
+        self.assertFalse(described["ow2"]["available"])
 
 
 if __name__ == "__main__":

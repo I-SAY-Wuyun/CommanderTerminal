@@ -1,7 +1,7 @@
 # 司令终端 Commander Terminal — 交接文档
 
 > 交接范围：项目定位、架构、关键实现决策、已知陷阱、构建发布流程、后续可做项。
-> 文档基于 v1.0.0 的交付状态编写，并叠加置顶/拖动修复、挂件 v2、M0 地基记录，以及 2026-12-05 的产品改名「司令终端 Commander Terminal」与双配色改造（v2.0.0）。
+> 文档基于 v1.0.0 的交付状态编写，并叠加置顶/拖动修复、挂件 v2、M0 地基记录，2026-12-05 的产品改名「司令终端 Commander Terminal」与双配色改造（v2.0.0），以及 2026-12-08 的赛事模块（v2.1.0）。
 
 ---
 
@@ -11,7 +11,7 @@
 |---|---|
 | 名称 | 司令终端 Commander Terminal（母产品）；标题栏 `司令终端 // COMMANDER TERMINAL`，标识与目录用 ASCII `CommanderTerminal` |
 | 类型 | Windows 桌面常驻小挂件 + 可展开的战术指挥大窗 |
-| 数据 | 母壳三个平级模块：`HD2 战术终端`（MO/行星事件/新闻/DSS/统计）、`赛事倒计时`（占位）、`备忘录`（占位）；后两者地基已铺、业务未接线 |
+| 数据 | 母壳三个平级模块：`HD2 战术终端`（MO/行星事件/新闻/DSS/统计）、`赛事倒计时`（R6/LoL 赛历 + 倒计时，内置离线赛历 + Liquipedia/lolesports best-effort）、`备忘录`（占位）；备忘录地基已铺、业务未接线 |
 | 技术 | Python 3.11 + pywebview（EdgeChromium/WebView2）+ 原生 HTML/CSS/JS；PyInstaller onedir 打包 |
 | 安装位置 | 目标 `D:\工具\CommanderTerminal`（便携数据目录 `userdata\`，C 盘仅在开始菜单/启动菜单各留一个 `.lnk`）；本机当前仍是 1.x 的 `D:\工具\HelldiversTactical`，待重新打包后迁移 |
 | 发布方式 | 源码在 GitHub（公开），本地用 `build.ps1` 产出 `dist\CommanderTerminal` 后 `install.ps1` 安装；不把 zip 入库；仓库拟改名为 `CommanderTerminal`（见 §14） |
@@ -360,7 +360,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 | 产品名 | `APP_NAME = "Commander Terminal"` / `APP_NAME_ZH = "司令终端"` |
 | 标识 | `APP_ID = "CommanderTerminal"`；`LEGACY_APP_ID = "HelldiversTactical"`（仅用于迁移旧数据） |
 | 窗口标题 | `WINDOW_TITLE = "司令终端 // COMMANDER TERMINAL"`（`FindWindowW` 依赖该常量） |
-| 版本 | `VERSION = "2.0.0"`（`hd2/__init__.py` 同步） |
+| 版本 | `VERSION = "2.1.0"`（`hd2/__init__.py` 同步） |
 | 单实例 | `MUTEX_NAME = "Local\CommanderTerminal-v1-8D4B21"`（与旧版不再互斥，升级期可并存） |
 | 数据目录 | `COMMANDER_DATA_DIR` → 便携 `userdata/` → `%LOCALAPPDATA%\CommanderTerminal` → …；首次启动从旧目录拷 `settings.json`、`state/`、`alerts.json` |
 | exe / 安装目录 | `CommanderTerminal.exe`、`D:\工具\CommanderTerminal`、开始菜单与启动项 `司令终端.lnk` |
@@ -393,7 +393,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 | 小窗 header | `↻` 刷新 · `⚙` 设置 · `⛶` 放大 · `×` 隐藏到托盘 |
 | 小窗模块条 | 横向三格 `HD2 战术终端`（默认）· `EVENTS 赛事` · `NOTES 备忘`，点击切模块；后两个未接线时带 `is-offline` 显示占位通报 |
 | 小窗 HD2 子栏 | 模块条之下竖排 `战况`（MO 简报，默认）· `时钟`（辉光管）；仅在 HD2 模块显示 |
-| 大窗模块卡 | `HD2 战术终端`（ONLINE）· `赛事倒计时` · `备忘录`（后两个 `STANDBY`，`features` 打开后变 `READY`） |
+| 大窗模块卡 | `HD2 战术终端`（ONLINE）· `赛事倒计时`（ONLINE / 离线赛历）· `备忘录`（`STANDBY`，`features.notes` 打开后变 `READY`） |
 | HD2 子导航 | `01 战况` · `02 银河图` · `03 情报` · `04 时钟`；切到赛事/备忘录时整条隐藏 |
 | 大窗顶栏 | `MINI` 收回小窗 · `⚙` 设置 · `×` 隐藏 |
 | 设置弹窗 | 窗口层级三段按钮（`置底` / `通常` / `置顶`，`role=radiogroup`）、背景透明度滑块（35%–100%，`input` 60ms 防抖） |
@@ -413,7 +413,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 ### 6.2.6 打包验证与截图重拍（2026-12-05）
 
 - 本机 Store 版 Python 3.11 已具备 `pywebview`、`Pillow`、`pystray`、`PyInstaller 6.22.3`、`pythonnet`，`build.ps1` 在约 25 秒内完成 onedir 构建：`dist\CommanderTerminal\CommanderTerminal.exe` + `_internal` + `docs` + `README.md` + `CommanderTerminal.exe.config`。
-- 启动校验：窗口标题 `司令终端 // COMMANDER TERMINAL`，`TERMINAL CONTROL` 显示 `V2.0.0`，`Bridge.bootstrap()` 的 `version` 为 `2.0.0`，数据目录 `%LOCALAPPDATA%\CommanderTerminal`，1.x 的 `settings.json`/`state/alerts.json` 自动迁移。
+- 启动校验：窗口标题 `司令终端 // COMMANDER TERMINAL`，`TERMINAL CONTROL` 显示 `V2.1.0`，`Bridge.bootstrap()` 的 `version` 为 `2.1.0`，数据目录 `%LOCALAPPDATA%\CommanderTerminal`，1.x 的 `settings.json`/`state/alerts.json` 自动迁移。
 - 代理沙箱副作用（仅影响本会话验证，不影响真实用户）：`%LOCALAPPDATA%` 与 `TEMP` 对被沙箱启动的 exe 不可写，`_can_use()` 返回 false 后回退 `_internal\userdata`；`pystray` 报 `WinError 5`。用 `HD2_DEBUG_DATA=1` 可打印候选目录。
 - 截图：用打包版 + `HD2_DEVTOOLS=1`（CDP 9223）重拍 `docs/screenshot-{command,map,clock,intel,events,notes,settings,alert,widget,widget-mo,widget-notes}.png`，其中 `intel` 为新增；告警图通过 `HD2.receive({type:'alerts',...})` 注入后截取。
 - 校验：`static_check.py` 增加双主题/品牌/构建戳断言；`python -m unittest discover -s tests -t .` 31 OK；`node --check` 通过。
@@ -442,7 +442,31 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 - 修文字截断：`.mod { min-width: 152px }`、`.mod-name { overflow: visible; text-overflow: clip }`；≤1320px 收窄到 126px 并隐藏 `.mod-en`，≤1120px 到 104px。
 - 修挂件占位页：赛事/备忘 pane 的 `.widget-stub` 垂直居中（`#wpane-events/#wpane-notes .widget-stub { display:flex; flex-direction:column; justify-content:center; height:100% }`），修掉一次「两个占位并排」的 `display:flex` 过度匹配。
 - 修模式错位：`app.py` 的 `set_mode(mode, notify_js=True)` 之前收了 `notify_js` 却从不使用，从托盘/后端切换时窗口已缩放而 DOM 仍是旧模式。现在在 `hide_from_taskbar` 之后执行 `self.window.evaluate_js(f"window.HD2 && window.HD2.setMode({json.dumps(mode)})")`；`self.mode = mode` 也后移到几何变更之后，避免把展开尺寸写进挂件位置。
-- 版本链 `?v=25 → ?v=36`；截图见 `docs/screenshot-*.png`（HD2 为整窗黄黑，赛事/备忘为整窗蓝白）。
+- 版本链 `?v=25 → ?v=44`；截图见 `docs/screenshot-*.png`（HD2 为整窗黄黑，赛事/备忘为整窗蓝白）。
+
+### 6.2.9 赛事模块（2026-12-08，v2.1.0）
+
+用户指令：「完成赛事模块的开发和部署」。赛事倒计时从占位页变成真实模块，覆盖彩虹六号和英雄联盟。
+
+**数据源实测**：
+
+- `https://esports-api.lolesports.com/persisted/gw/getSchedule?hl=zh-CN`（公共 key `0TvQnueqKa5mxJntVWt0w4LpLSSiF19a8wLoPLD`）在本机所有变体都返回 `{"message":"Forbidden"}`。
+- `https://liquipedia.net/<wiki>/api.php` 需要 `Accept-Encoding: gzip` 与明确 UA；最初能取到 `Six Invitational/2027`（2027-02-01 → 02-14，São Paulo）与 `World Championship/2026`，随后被反爬限流：`HTTP 429`，页面提示 rate limit 可能永久化，并给出 `curl https://liquipedia.net/token/generate` 的人工解封入口。
+- 因此 provider 只做 best-effort，**随包赛历 `data/events.json` 是保底**：即使完全离线，赛事页和挂件也立刻有内容。
+
+**新增/修改**：
+
+- `hd2/events.py`：`now_utc/iso/parse_day`、`Event(game,title,start,end,source,url,city,country,stage)`（`as_dict(at)` 输出 `status/starts_in/ends_in`）、`ProviderResult`、`discover_titles()`（Liquipedia `list=search` 按年份发现子页面）、`parse_infobox()`（`sdate/edate/date/city/country`）、`fetch_liquipedia()`、`parse_lolesports()`、`fetch_lolesports()`、`load_builtin()`。全部 HTTP 走 `hd2/netcache.py`（gzip、2s/主机限速、SQLite 缓存、429 退避）。
+- `hd2/modules/events_mod.py`：`EventsModule` 启动即加载 `data/events.json`（`status=builtin`），`sync()` 用 provider 行按标题覆盖内置行；provider 失败/限流时保留内置赛历。限流时在第一个 429 后停止继续请求，避免把 8 个页面全部打一遍。
+- `hd2/config.py`：`features` 默认 `{"notes": false, "events": true}`，新增 `features_version: 2` 一次性迁移旧 settings；`hd2/modules/registry.py` 注册 `"events"` 工厂。
+- `data/games.json`：r6 / lol 的 `module` 改为 `events`、`enabled: true`，带 `source/wiki/pinned/discover/max_pages`；`data/events.json` 内置 Six Invitational 2027。
+- `app.py`：新增 `events_payload()`、`refresh_events(force)`、`Bridge.events()/refresh_events()`；bootstrap 带 `events`；scheduler 注册 `events` 作业（`interval=1800`、`first_delay=25`，受 `features.events` 控制）。
+- 前端：`#view-events` 从 stub 换成 `.ev-view`（`#ev-grid` 卡片、`#ev-refresh` 手动刷新、`#ev-updated` 同步状态、`#ev-source` 外链）；挂件 `#wpane-events` 换成 `.wev`（下一场赛事 + 倒计时）；`app.js` 新增 `renderEventBoard()/renderEventWidget()/tickEvents()/refreshEvents()`，`HD2.receive({type:"events"})` 走推送刷新；`body:not(.hd2-theme) .btn` 补浅色按钮样式。
+- `web/css/shell-light.css`：`.ev-*` / `.wev-*` 纸白样式；赛事页最大宽度 1060px，两列卡片。
+- 测试：新增 `tests/test_events.py` 11 项（infobox/lolesports 解析、内置赛历、merge 优先级、provider 失败回落）；`tests/test_m0.py` 的占位断言改为 r6/lol 已接线、ow2 仍为占位。全套 42 项通过，`static_check` 通过。
+- 版本 `?v=37 → ?v=44`，功能版本 `2.1.0`。截图：`docs/screenshot-events.png`、`docs/screenshot-widget-events.png`。
+
+**已知限制**：LoL 2027 赛程尚未公布，且 lolesports 在本机被 Forbidden，因此该卡片显示「赛历待公布」；R6 依赖内置的 SI 2027 一条。等 Liquipedia 解封或换到可用的 key 后，刷新按钮会自动把在线行合并进来，无需改代码。
 
 ## 7. 打包与发布
 
@@ -492,14 +516,14 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 ### 7.4 打发布包
 
 ```powershell
-$stage = 'release\CommanderTerminal-v2.0.0'
+$stage = 'release\CommanderTerminal-v2.1.0'
 # 先建父目录再复制，否则 dist\CommanderTerminal 会被平铺、zip 结构错乱
 New-Item -ItemType Directory -Path "$stage\dist" -Force | Out-Null
 Copy-Item 'dist\CommanderTerminal' "$stage\dist" -Recurse -Force
 Copy-Item 'docs','packaging' $stage -Recurse -Force
 Copy-Item 'README.md','install.ps1','uninstall.ps1','requirements.txt' $stage -Force
 Get-ChildItem -Filter '*.bat' -File | Copy-Item -Destination $stage -Force
-Compress-Archive -Path "$stage\*" -DestinationPath 'release\CommanderTerminal-v2.0.0-win64.zip' -Force
+Compress-Archive -Path "$stage\*" -DestinationPath 'release\CommanderTerminal-v2.1.0-win64.zip' -Force
 ```
 
 自检要点：zip 内应有 `dist/CommanderTerminal/CommanderTerminal.exe`、`.exe.config`、
@@ -507,9 +531,9 @@ Compress-Archive -Path "$stage\*" -DestinationPath 'release\CommanderTerminal-v2
 验证：
 
 ```powershell
-Expand-Archive .\release\CommanderTerminal-v2.0.0-win64.zip C:\Temp\CTReleaseTest -Force
+Expand-Archive .\release\CommanderTerminal-v2.1.0-win64.zip C:\Temp\CTReleaseTest -Force
 C:\Temp\CTReleaseTest\dist\CommanderTerminal\CommanderTerminal.exe --version
-# → 司令终端 / Commander Terminal 2.0.0
+# → 司令终端 / Commander Terminal 2.1.0
 ```
 
 ---

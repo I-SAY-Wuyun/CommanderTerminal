@@ -111,9 +111,13 @@ class ModuleRegistry:
 
 
 def default_factories() -> dict[str, ModuleFactory]:
+    from .events_mod import EventsModule
     from .hd2_mod import Hd2Module
 
-    return {"hd2": lambda info, services: Hd2Module(info, services)}
+    return {
+        "hd2": lambda info, services: Hd2Module(info, services),
+        "events": lambda info, services: EventsModule(info, services),
+    }
 
 
 def load_registry(

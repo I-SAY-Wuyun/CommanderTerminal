@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "note": "Bundled tournament calendar. It keeps the events module useful when both online providers are unreachable (Liquipedia rate-limits desktop IPs, lolesports is region-gated). The scheduler still tries the providers first; provider rows win when a page is reachable. Update this file when a new season is announced.",
+  "updated": "2026-12-08",
+  "events": [
+    {
+      "game": "r6",
+      "title": "Six Invitational 2027",
+      "start": "2027-02-01",
+      "end": "2027-02-14",
+      "city": "São Paulo",
+      "country": "Brazil",
+      "url": "https://liquipedia.net/rainbowsix/Six_Invitational/2027",
+      "source": "Liquipedia"
+    }
+  ]
+}

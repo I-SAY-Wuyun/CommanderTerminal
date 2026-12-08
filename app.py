@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import traceback
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -354,6 +355,16 @@ class AppController:
         # Drags happen in JavaScript, so poll the rect and persist it once it
         # settles; without this the widget reopened in the corner every launch.
         self.scheduler.add("geometry", interval=1.0, fn=self._track_geometry, first_delay=2.0)
+        # Events are manual-first: the job only primes the cache (Liquipedia is
+        # limited to one request every two seconds, so a slow sync must not be
+        # repeated often). The refresh button bypasses the interval.
+        if self.features.get("events"):
+            self.scheduler.add(
+                "events",
+                interval=1800,
+                fn=lambda: self.refresh_events(force=False),
+                first_delay=25.0,
+            )
         self.registry.bootstrap()
         self.scheduler.start()
         self._zorder_keeper.start()
@@ -416,6 +427,39 @@ class AppController:
         finally:
             self._refresh_lock.release()
 
+    # -- events module ----------------------------------------------------
+    def events_payload(self) -> dict:
+        """Aggregate every events-module calendar for the events page/widget."""
+        games: list[dict] = []
+        for game in self.registry.games():
+            module = self.registry.get(game.id)
+            payload = getattr(module, "payload", None)
+            if not callable(payload):
+                continue
+            try:
+                games.append(payload())
+            except Exception as exc:  # noqa: BLE001 - one bad calendar must not blank the page
+                LOG.warning("Events payload failed for %r: %s", game.id, exc)
+        return {
+            "games": games,
+            "generated_utc": iso(now_utc()),
+            "feature": bool(self.features.get("events")),
+        }
+
+    def refresh_events(self, force: bool = True) -> dict:
+        """Sync every events module, then push the fresh calendar to the UI."""
+        for module in self.registry.enabled():
+            sync = getattr(module, "sync", None)
+            if not callable(sync):
+                continue
+            try:
+                sync(force=force)
+            except Exception as exc:  # noqa: BLE001
+                LOG.warning("Events sync failed for %r: %s", module.info.id, exc)
+        payload = self.events_payload()
+        self._push({"type": "events", "data": payload})
+        return payload
+
     def _push(self, payload: dict) -> None:
         if not self.window:
             return
@@ -436,6 +480,7 @@ class AppController:
             "error": self.last_error,
             "features": self.features,
             "modules": self.registry.describe(),
+            "events": self.events_payload(),
             "scheduler": self.scheduler.snapshot(),
             "paths": {"data": str(USER_DIR), "db": str(store.db_path())},
         }
@@ -566,6 +611,20 @@ class Bridge:
 
     def refresh(self) -> dict:
         threading.Thread(target=self._controller.refresh_once, name="hd2-manual-refresh", daemon=True).start()
+        return {"started": True}
+
+    def events(self) -> dict:
+        """Calendar for the events module (page + widget)."""
+        return self._controller.events_payload()
+
+    def refresh_events(self) -> dict:
+        """Manual refresh: sync in the background, UI gets a push when done."""
+        threading.Thread(
+            target=self._controller.refresh_events,
+            kwargs={"force": True},
+            name="hd2-events-refresh",
+            daemon=True,
+        ).start()
         return {"started": True}
 
     def list_modules(self) -> dict:

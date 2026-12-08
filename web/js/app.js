@@ -26,6 +26,7 @@
     widgetModule: 'hd2',
     widgetPane: 'mo',
     widgetAlert: null,
+    events: null,
     mode: 'widget',
     alertQueue: [],
     alertOpen: false,
@@ -139,6 +140,7 @@
     APP.modules = payload.modules || [];
     APP.autostart = !!payload.autostart;
     APP.version = payload.version || APP.version;
+    APP.events = payload.events || null;
     APP.mode = payload.mode === 'expanded' ? 'expanded' : 'widget';
     APP.history = payload.history || [];
     applySettings();
@@ -148,6 +150,7 @@
     }
     finishBoot();
     if (payload.error) toast('数据源暂时不可用，正在使用缓存。', 'error');
+    APP.pendingPayloads.forEach((p) => receive(p));
     APP.pendingPayloads.forEach((p) => receive(p));
     APP.pendingPayloads = [];
   }
@@ -163,6 +166,7 @@
     }
     applyModules();
     renderModuleNav();
+    renderEventBoard();
     setTimeout(() => {
       $('#boot').classList.add('is-done');
       applyMode(APP.mode);
@@ -260,6 +264,8 @@
     $$('.subnav-tab').forEach((tab) => tab.addEventListener('click', () => showView(tab.dataset.view)));
     $$('[data-go-view]').forEach((btn) => btn.addEventListener('click', () => showView(btn.dataset.goView)));
     $('#refresh-btn').addEventListener('click', refreshData);
+    const evRefresh = $('#ev-refresh');
+    if (evRefresh) evRefresh.addEventListener('click', refreshEvents);
     $('#shortcut-btn').addEventListener('click', createShortcut);
     $('#map-zoom-in').addEventListener('click', () => APP.map && APP.map.zoomBy(1.25));
     $('#map-zoom-out').addEventListener('click', () => APP.map && APP.map.zoomBy(0.8));
@@ -351,6 +357,7 @@
     if (layout) layout.dataset.program = module === 'hd2' ? 'hd2' : '';
     applyModuleTheme(module);
     $$('[data-view-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.viewPanel === name));
+    if (name === 'events') renderEventBoard();
     if (name === 'map' && APP.map) {
       setTimeout(() => APP.map.setVisible(true), 50);
     } else if (APP.map) {
@@ -369,6 +376,10 @@
         if (payload.history) APP.history = payload.history;
         renderAll();
         if (changed && payload.error) toast('数据链中断，显示最近缓存。', 'error');
+      } else if (payload.type === 'events') {
+        APP.events = payload.data || null;
+        renderEventBoard();
+        renderModuleNav();
       } else if (payload.type === 'alerts') {
         if (payload.history) APP.history = payload.history;
         renderIntel();
@@ -578,9 +589,17 @@
   function renderModuleNav() {
     const hd2 = (APP.modules || []).find((module) => module.id === 'hd2');
     const live = !!(hd2 && hd2.available && hd2.enabled);
+    const evGames = (APP.events && APP.events.games) || [];
+    const evItems = evGames.reduce((sum, game) => sum + (game.items || []).length, 0);
+    const evFresh = evGames.some((game) => game.status === 'fresh' || game.status === 'cache');
+    const events = !APP.features.events
+      ? { label: 'STANDBY', dot: 'is-off' }
+      : evItems
+        ? (evFresh ? { label: 'ONLINE', dot: 'is-live' } : { label: '离线赛历', dot: 'is-warn' })
+        : { label: 'READY', dot: 'is-warn' };
     const states = {
       hd2: live ? { label: 'ONLINE', dot: 'is-live' } : { label: 'STANDBY', dot: 'is-off' },
-      events: APP.features.events ? { label: 'READY', dot: 'is-warn' } : { label: 'STANDBY', dot: 'is-off' },
+      events,
       notes: APP.features.notes ? { label: 'READY', dot: 'is-warn' } : { label: 'STANDBY', dot: 'is-off' }
     };
     $$('.mod').forEach((card) => {
@@ -616,6 +635,152 @@
         ? rows.join('')
         : '<div class="source-empty mono">NO SOURCE MODULE // 无来源模块</div>';
     });
+  }
+
+  /* ── events module ──────────────────────────────────────────────────── */
+  const EVENT_STATUS = {
+    fresh: '在线', cache: '缓存', stale: '缓存', backoff: '限流等待', offline: '离线', builtin: '离线赛历', idle: '待刷新'
+  };
+
+  function evDate(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '--';
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return `${mm}.${dd}`;
+  }
+
+  function evRemaining(value) {
+    const delta = Math.floor((new Date(value).getTime() - Date.now()) / 1000);
+    if (!Number.isFinite(delta)) return '--:--:--';
+    if (delta <= 0) return 'LIVE';
+    return duration(delta);
+  }
+
+  function evItem(item, accent) {
+    const live = item.status === 'live';
+    const state = item.status === 'ended' ? '已结束' : live ? '进行中' : '倒计时';
+    return `<div class="ev-item" style="--ev-accent:${esc(accent || '#4cc2ff')}">
+      <div class="ev-title${live ? ' is-live' : ''}">${esc(item.title)}</div>
+      <div class="ev-count${live ? ' is-live' : ''}" ${live || item.status === 'ended' ? '' : `data-ev-start="${esc(item.start_utc)}"`}>${live ? 'LIVE' : item.status === 'ended' ? '已结束' : evRemaining(item.start_utc)}</div>
+      <div class="ev-sub">${esc(state)} · ${evDate(item.start_utc)} → ${evDate(item.end_utc)}${item.city ? ' · ' + esc(item.city) : ''}${item.country ? ', ' + esc(item.country) : ''}</div>
+      <div class="ev-sub">${esc(item.source || '')}${item.url ? ` · <a href="${esc(item.url)}" target="_blank" rel="noopener">赛程页</a>` : ''}</div>
+    </div>`;
+  }
+
+  function evCard(game) {
+    const items = game.items || [];
+    const accent = game.accent || '#4cc2ff';
+    const chip = EVENT_STATUS[game.status] || game.status || '—';
+    const rows = items.length
+      ? items.map((item) => evItem(item, accent)).join('')
+      : `<div class="ev-empty"><b>赛历待公布</b>${esc(game.error ? '数据源暂不可达，稍后刷新重试。' : '尚未发布新的赛程。')}</div>`;
+    return `<section class="ev-card" style="--ev-accent:${esc(accent)}">
+      <div class="ev-card-head">
+        <div class="ev-game">${esc(game.cn || game.name)}<b>${esc(game.name)}</b></div>
+        <div class="ev-chip ${game.status === 'offline' ? '' : 'is-online'}">${esc(chip)}</div>
+      </div>
+      ${rows}
+    </section>`;
+  }
+
+  function renderEventBoard() {
+    const grid = $('#ev-grid');
+    const data = APP.events;
+    const games = (data && Array.isArray(data.games)) ? data.games : [];
+    const enabled = !!APP.features.events;
+    const state = $('[data-module-state="events"]');
+    if (state) {
+      const statuses = games.map((game) => game.status);
+      const live = statuses.some((status) => status === 'fresh' || status === 'cache');
+      const builtin = statuses.length > 0 && statuses.every((status) => status === 'builtin' || status === 'offline' || status === 'idle');
+      state.textContent = !enabled ? 'OFFLINE' : live ? 'ONLINE' : builtin ? '离线赛历' : games.length ? 'DEGRADED' : 'READY';
+    }
+    if (grid) {
+      grid.innerHTML = enabled
+        ? (games.length ? games.map(evCard).join('') : '<div class="ev-empty"><b>还没有注册赛事来源</b>在 games.json 中为游戏启用 events 模块。</div>')
+        : '<div class="ev-empty"><b>赛事模块未启用</b>features.events 当前为关闭。</div>';
+    }
+    const updated = $('#ev-updated');
+    if (updated) {
+      const stamp = games.map((game) => game.updated_utc).filter(Boolean).sort().pop();
+      const items = games.reduce((sum, game) => sum + (game.items || []).length, 0);
+      const fresh = games.some((game) => game.status === 'fresh' || game.status === 'cache');
+      updated.textContent = (stamp && fresh)
+        ? `LAST SYNC ${stamp.replace('T', ' ').replace('Z', ' UTC')} · ${games.length} SOURCE(S) · ${items} EVENT(S)`
+        : (items ? `内置离线赛历 · ${games.length} 个来源 · ${items} 项赛事 · 等待在线同步` : 'NO SYNC YET');
+    }
+    renderEventWidget();
+  }
+
+  function firstEvent() {
+    const games = (APP.events && APP.events.games) || [];
+    let best = null;
+    games.forEach((game) => {
+      (game.items || []).forEach((item) => {
+        if (!best || new Date(item.start_utc) < new Date(best.item.start_utc)) best = { game, item };
+      });
+    });
+    return best;
+  }
+
+  function renderEventWidget() {
+    const title = $('#wev-title');
+    if (!title) return;
+    const best = firstEvent();
+    const stateEl = $('#wev-state');
+    const tag = $('#wev-tag');
+    const count = $('#wev-count');
+    const sub = $('#wev-sub');
+    if (!best) {
+      title.textContent = '赛历待公布';
+      if (tag) tag.textContent = 'EVENTS // 赛事';
+      if (stateEl) stateEl.textContent = APP.features.events ? 'READY' : 'OFF';
+      if (count) { count.textContent = '--:--:--'; count.classList.remove('is-live'); }
+      if (sub) sub.textContent = '等待数据源发布新赛程';
+      return;
+    }
+    const live = best.item.status === 'live';
+    if (tag) tag.textContent = `${best.game.cn || best.game.name} // 赛事`;
+    if (stateEl) stateEl.textContent = live ? 'LIVE' : 'NEXT';
+    title.textContent = best.item.title;
+    if (count) {
+      count.textContent = live ? 'LIVE NOW' : evRemaining(best.item.start_utc);
+      count.classList.toggle('is-live', live);
+    }
+    if (sub) sub.textContent = `${evDate(best.item.start_utc)} → ${evDate(best.item.end_utc)}${best.item.city ? ' · ' + best.item.city : ''}`;
+  }
+
+  function tickEvents() {
+    $$('[data-ev-start]').forEach((el) => {
+      const value = evRemaining(el.dataset.evStart);
+      el.textContent = value;
+      if (value === 'LIVE') el.classList.add('is-live');
+    });
+    if (APP.widgetModule === 'events') renderEventWidget();
+  }
+
+  async function refreshEvents() {
+    if (!apiReady() || APP.refreshBusy) return;
+    APP.refreshBusy = true;
+    const btn = $('#ev-refresh');
+    if (btn) { btn.disabled = true; btn.textContent = '↻ 同步中…'; }
+    try {
+      await callApi('refresh_events');
+      toast('正在同步赛事赛历……');
+      setTimeout(async () => {
+        try {
+          const payload = await callApi('events');
+          if (payload) { APP.events = payload; renderEventBoard(); }
+        } catch (err) { /* the push payload will land shortly */ }
+        APP.refreshBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = '↻ 刷新赛程'; }
+      }, 4000);
+    } catch (err) {
+      APP.refreshBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '↻ 刷新赛程'; }
+      toast('刷新失败，请查看日志。', 'error');
+    }
   }
 
   function renderWidget() {
@@ -1084,6 +1249,7 @@
       const seconds = remaining(expires, 0);
       el.textContent = duration(seconds);
     });
+    tickEvents();
   }
 
   function updateCountdowns() { tickCountdowns(); }

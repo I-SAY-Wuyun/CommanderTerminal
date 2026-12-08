@@ -13,7 +13,7 @@ APP_NAME = "Commander Terminal"
 APP_NAME_ZH = "司令终端"
 APP_ID = "CommanderTerminal"
 LEGACY_APP_ID = "HelldiversTactical"
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 # Native window lookups (FindWindowW) and the tray both key off this string,
 # so the title must stay unique per running build.
 WINDOW_TITLE = "司令终端 // COMMANDER TERMINAL"
@@ -177,7 +177,10 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "widget_rect": None,
     # Feature flags for the v2 expansion.  They stay off until the matching
     # feature ships, so the v1 widget behaves exactly as before.
-    "features": {"notes": False, "events": False},
+    "features": {"notes": False, "events": True},
+    # Bumped when a feature turns on by default; drives the one-time migration
+    # below so existing settings files pick up newly shipped modules.
+    "features_version": 2,
 }
 
 
@@ -197,7 +200,16 @@ def load_settings() -> dict[str, Any]:
     stored_features = settings.get("features")
     if isinstance(stored_features, dict):
         features.update({key: bool(value) for key, value in stored_features.items() if key in features})
+    try:
+        features_version = int(stored.get("features_version") or 1)
+    except (TypeError, ValueError):
+        features_version = 1
+    if features_version < 2:
+        # v2 of the shell ships the events module; older settings files predate
+        # the flag and would otherwise keep the module hidden forever.
+        features["events"] = True
     settings["features"] = features
+    settings["features_version"] = max(features_version, 2)
     return settings
 
 

@@ -442,3 +442,51 @@ body.mode-widget #wpane-notes .widget-stub {
   gap: 8px;
   height: 100%;
 }
+
+/* ── events module (paper theme) ───────────────────────────────────────── */
+.ev-view .view-head { margin-bottom: 10px; }
+.ev-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.ev-updated { font-size: 10px; color: var(--sw-dim); letter-spacing: .02em; }
+.ev-actions { display: flex; gap: 8px; }
+.ev-actions .btn { padding: 7px 14px; font-size: 10px; }
+.ev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; align-items: start; }
+.ev-card { background: var(--sw-card); border: 1px solid var(--sw-line); padding: 13px 15px 11px; position: relative; }
+.ev-card::before { content: ''; position: absolute; left: 0; top: 0; width: 3px; height: 100%; background: var(--ev-accent, var(--sw-blue)); opacity: .55; }
+.ev-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--sw-line); padding-bottom: 8px; }
+.ev-game { font-size: 15px; font-weight: 700; color: var(--sw-ink); letter-spacing: .01em; }
+.ev-game b { color: var(--sw-dim); font-weight: 500; font-size: 10px; margin-left: 6px; letter-spacing: .04em; }
+.ev-chip { font-family: var(--font-mono); font-size: 9px; letter-spacing: .08em; color: var(--sw-dim); }
+.ev-chip.is-live { color: #c47a00; }
+.ev-chip.is-online { color: #1f7fc4; }
+.ev-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 11px 0 9px; border-bottom: 1px dashed rgba(154, 184, 206, .35); }
+.ev-item:last-child { border-bottom: 0; }
+.ev-title { font-size: 15px; font-weight: 600; color: var(--sw-ink); line-height: 1.3; }
+.ev-title.is-live { color: #b56a00; }
+.ev-count { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--sw-blue-ink, #1f6f96); text-align: right; white-space: nowrap; }
+.ev-count.is-live { color: #b56a00; }
+.ev-sub { font-family: var(--font-mono); font-size: 9px; color: var(--sw-dim); letter-spacing: .02em; }
+.ev-sub a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+.ev-sub a:hover { border-bottom-color: currentColor; }
+.ev-empty { padding: 16px 2px; color: var(--sw-dim); font-size: 12px; }
+.ev-empty b { display: block; font-size: 14px; color: var(--sw-ink-2); margin-bottom: 4px; }
+.ev-note { margin-top: 12px; font-size: 9px; color: var(--sw-dim); letter-spacing: .02em; }
+
+/* widget events pane */
+.wev { display: flex; flex-direction: column; gap: 3px; height: 100%; justify-content: center; padding: 2px 2px 0; }
+.wev-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 8px; letter-spacing: .08em; color: var(--sw-dim); text-transform: uppercase; }
+.wev-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wev-head b { font-weight: 600; color: var(--sw-blue-ink, #1f6f96); }
+.wev-title { font-size: 19px; font-weight: 750; color: var(--sw-ink); letter-spacing: .01em; line-height: 1.2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wev-count { font-size: 22px; font-weight: 650; color: var(--sw-blue-ink, #1f6f96); letter-spacing: .03em; }
+.wev-count.is-live { color: #b56a00; }
+.wev-sub { font-family: var(--font-mono); font-size: 8px; color: var(--sw-dim); letter-spacing: .04em; }
+
+/* light variants for the shared buttons */
+body:not(.hd2-theme) .btn { background: var(--sw-card); color: var(--sw-ink); border: 1px solid var(--sw-line); }
+body:not(.hd2-theme) .btn:hover { border-color: var(--sw-blue); color: var(--sw-ink); background: #f4faff; }
+body:not(.hd2-theme) .btn-primary { background: var(--sw-blue); border-color: var(--sw-blue); color: #06131f; }
+body:not(.hd2-theme) .btn-primary:hover { background: #4aa8e0; border-color: #4aa8e0; }
+
+.ev-grid { max-width: 1060px; }
+.ev-card { min-height: 120px; }
+.ev-empty { display: flex; flex-direction: column; justify-content: center; min-height: 62px; }
