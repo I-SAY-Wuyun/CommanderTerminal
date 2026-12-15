@@ -394,29 +394,13 @@
     }
 
     drawSectors(ctx) {
-      const planets = this.planets;
-      if (!planets.length) return;
-      // Galaxy centre (mean of all planets) and the radial band the wedges cover.
-      let gx = 0, gy = 0;
-      planets.forEach((p) => { gx += p.x; gy += p.y; });
-      gx /= planets.length;
-      gy /= planets.length;
-      let rMin = Infinity, rMax = 0;
-      planets.forEach((p) => {
-        const r = Math.hypot(p.x - gx, p.y - gy);
-        if (Number.isFinite(r)) { rMin = Math.min(rMin, r); rMax = Math.max(rMax, r); }
-      });
-      if (!Number.isFinite(rMin) || !rMax) return;
-      const inner = Math.max(rMin * 1.06, rMax * 0.30);
-      const outer = rMax * 1.05;
-
       const groups = new Map();
-      planets.forEach((planet) => {
+      this.planets.forEach((planet) => {
         if (!planet.sector) return;
         if (!groups.has(planet.sector)) groups.set(planet.sector, []);
         groups.get(planet.sector).push(planet);
       });
-      const sectors = [];
+      ctx.save();
       groups.forEach((list, name) => {
         const counts = { humans: 0, terminids: 0, automaton: 0, illuminate: 0, unknown: 0 };
         list.forEach((planet) => {
@@ -425,168 +409,44 @@
         });
         const enemyTotal = ENEMY_KEYS.reduce((sum, key) => sum + counts[key], 0);
         const human = counts.humans || 0;
+        // Enemies currently pushing into this sector (defense in progress or
+        // a hostile event on an enemy-held planet).
         const pushes = list.filter((planet) => planet.event && ENEMY_KEYS.includes((planet.event.faction || {}).key || ''));
-        const enemyOwned = enemyTotal > 0 && enemyTotal >= human;
+        const enemyOwned = enemyTotal > human;
         const contested = pushes.length > 0;
-        const zone = enemyTotal > 0 || contested;
+        if (!enemyTotal && !contested) return;
+        if (!enemyOwned && !contested) return;
+        // Dominant enemy for the tint, or the attacker when the sector is mostly human.
         let key = ENEMY_KEYS.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0))[0];
         if (!counts[key] && contested) key = (pushes[0].event.faction || {}).key || key;
-        let sc = 0, ss = 0;
-        list.forEach((planet) => {
-          const a = Math.atan2(planet.y - gy, planet.x - gx);
-          sc += Math.cos(a);
-          ss += Math.sin(a);
-        });
-        let mean = Math.atan2(ss, sc);
-        if (mean < 0) mean += Math.PI * 2;
-        sectors.push({ name, list, counts, enemyOwned, contested, key, pushes, mean, zone, enemyTotal, human });
-      });
-      sectors.sort((a, b) => a.mean - b.mean);
-      const n = sectors.length;
-      sectors.forEach((sector, i) => {
-        const prev = i > 0 ? sectors[i - 1].mean : (sectors[n - 1].mean - Math.PI * 2);
-        const next = i < n - 1 ? sectors[i + 1].mean : (sectors[0].mean + Math.PI * 2);
-        sector.a1 = (prev + sector.mean) / 2;
-        sector.a2 = (sector.mean + next) / 2;
-      });
-
-      const screen = (wx, wy) => this.worldToScreen(wx, wy);
-      const wedgePath = (a1, a2, r1, r2) => {
-        const steps = Math.max(2, Math.ceil((a2 - a1) / 0.045));
-        ctx.beginPath();
-        for (let i = 0; i <= steps; i += 1) {
-          const a = a1 + ((a2 - a1) * i) / steps;
-          const p = screen(gx + r1 * Math.cos(a), gy + r1 * Math.sin(a));
-          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-        }
-        for (let i = steps; i >= 0; i -= 1) {
-          const a = a1 + ((a2 - a1) * i) / steps;
-          const p = screen(gx + r2 * Math.cos(a), gy + r2 * Math.sin(a));
-          ctx.lineTo(p.x, p.y);
-        }
-        ctx.closePath();
-      };
-      ctx.save();
-
-      // Faction-tinted wedges: neighbouring sectors of the same enemy merge into one band.
-      sectors.forEach((sector) => {
-        if (!sector.zone) return;
-        const color = COLORS[sector.key] || COLORS.unknown;
-        wedgePath(sector.a1, sector.a2, inner, outer);
-        const share = sector.enemyTotal + sector.human > 0 ? sector.enemyTotal / (sector.enemyTotal + sector.human) : 0.5;
-        ctx.fillStyle = hexToRgba(color, sector.enemyOwned ? 0.13 : (sector.contested ? 0.07 : 0.04 + share * 0.05));
-        ctx.fill();
-      });
-
-      // Sector spokes — faint hairlines, slightly stronger inside enemy bands.
-      ctx.lineWidth = 1;
-      sectors.forEach((sector) => {
-        const p1 = screen(gx + inner * Math.cos(sector.a1), gy + inner * Math.sin(sector.a1));
-        const p2 = screen(gx + outer * Math.cos(sector.a1), gy + outer * Math.sin(sector.a1));
-        ctx.strokeStyle = sector.zone
-          ? hexToRgba(COLORS[sector.key] || COLORS.unknown, 0.20)
-          : 'rgba(255,232,26,0.05)';
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-      });
-
-      // Contiguous runs of the same enemy faction → one dashed boundary + name.
-      const runs = [];
-      let current = null;
-      sectors.forEach((sector) => {
-        const key = sector.zone ? sector.key : null;
-        if (current && current.key === key) {
-          current.items.push(sector);
-          current.a2 = sector.a2;
-        } else {
-          current = { key, items: [sector], a1: sector.a1, a2: sector.a2 };
-          runs.push(current);
-        }
-      });
-      if (runs.length > 1 && runs[0].key && runs[0].key === runs[runs.length - 1].key) {
-        const last = runs.pop();
-        runs[0].items = last.items.concat(runs[0].items);
-        runs[0].a1 = last.a1;
-      }
-      ctx.setLineDash([5, 5]);
-      runs.forEach((run) => {
-        if (!run.key) return;
-        const color = COLORS[run.key] || COLORS.unknown;
-        const a1 = run.a1 - 0.012;
-        const a2 = run.a2 + 0.012;
-        ctx.strokeStyle = hexToRgba(color, 0.55);
-        const arc = (radius) => {
-          const steps = Math.max(2, Math.ceil((a2 - a1) / 0.035));
-          ctx.beginPath();
-          for (let i = 0; i <= steps; i += 1) {
-            const a = a1 + ((a2 - a1) * i) / steps;
-            const p = screen(gx + radius * Math.cos(a), gy + radius * Math.sin(a));
-            if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-          }
-          ctx.stroke();
-        };
-        arc(outer);
-        arc(inner);
-        [a1, a2].forEach((a) => {
-          const p1 = screen(gx + inner * Math.cos(a), gy + inner * Math.sin(a));
-          const p2 = screen(gx + outer * Math.cos(a), gy + outer * Math.sin(a));
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.stroke();
-        });
-      });
-      ctx.setLineDash([]);
-
-      // One faction name per faction, on its widest run, along the outer rim.
-      const widest = new Map();
-      runs.forEach((run) => {
-        if (!run.key) return;
-        const span = run.a2 - run.a1;
-        const best = widest.get(run.key);
-        if (!best || span > best.span) widest.set(run.key, { run, span });
-      });
-      widest.forEach(({ run }, key) => {
         const color = COLORS[key] || COLORS.unknown;
-        const word = FACTION_LABEL[key] || 'HOSTILE';
-        const mid = (run.a1 + run.a2) / 2;
-        const radius = outer - (outer - inner) * 0.10;
-        let theta = -(mid + Math.PI / 2);
-        while (theta > Math.PI / 2) theta -= Math.PI;
-        while (theta < -Math.PI / 2) theta += Math.PI;
-        const p = screen(gx + radius * Math.cos(mid), gy + radius * Math.sin(mid));
-        if (p.x < 24 || p.y < 24 || p.x > this.width - 24 || p.y > this.height - 24) return;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(theta);
-        ctx.font = '700 12px Bahnschrift, "Microsoft YaHei UI", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = hexToRgba(color, 0.86);
-        ctx.fillText(word, 0, 0);
-        ctx.restore();
-      });
-
-      // "进攻中" marks for sectors where enemies are actively pushing.
-      ctx.font = '600 9px Bahnschrift, "Microsoft YaHei UI", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      sectors.forEach((sector) => {
-        if (!sector.contested) return;
-        let sx = 0, sy = 0;
-        sector.list.forEach((planet) => { sx += planet.x; sy += planet.y; });
-        sx /= sector.list.length;
-        sy /= sector.list.length;
-        const p = screen(sx, sy);
-        const label = `${sector.name.toUpperCase()} // 进攻中`;
-        const color = COLORS[sector.key] || COLORS.unknown;
+        const pts = list.map((planet) => this.worldToScreen(planet.x, planet.y));
+        const cx = pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
+        const cy = pts.reduce((sum, p) => sum + p.y, 0) / pts.length;
+        const hull = convexHull(pts.map((p) => ({ x: cx + (p.x - cx) * 1.10 + 4, y: cy + (p.y - cy) * 1.10 + 4 })));
+        if (hull.length >= 3) {
+          ctx.beginPath();
+          hull.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+          ctx.closePath();
+          ctx.fillStyle = hexToRgba(color, enemyOwned ? 0.10 : 0.06);
+          ctx.fill();
+          ctx.setLineDash(enemyOwned ? [4, 5] : [2, 4]);
+          ctx.strokeStyle = hexToRgba(color, enemyOwned ? 0.42 : 0.5);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        // Sector label: "<NAME> // <FACTION>" pinned to the top edge of the hull.
+        const label = `${name.toUpperCase()} // ${contested ? '进攻中' : (FACTION_LABEL[key] || 'HOSTILE')}`;
+        ctx.font = '600 7px Bahnschrift, "Microsoft YaHei UI", sans-serif';
         const tw = ctx.measureText(label).width;
-        ctx.fillStyle = 'rgba(4,5,3,0.82)';
-        ctx.fillRect(p.x - tw / 2 - 4, p.y - 14, tw + 8, 13);
-        ctx.fillStyle = hexToRgba(color, 0.98);
-        ctx.fillText(label, p.x - tw / 2, p.y - 4);
+        const topY = hull.length ? Math.min(...hull.map((point) => point.y)) : cy;
+        const lx = clamp(cx - tw / 2, 10, Math.max(10, this.width - tw - 12));
+        const ly = topY - 7;
+        ctx.fillStyle = 'rgba(4,5,3,0.80)';
+        ctx.fillRect(lx - 3, ly - 7, tw + 7, 11);
+        ctx.fillStyle = hexToRgba(color, contested ? 0.95 : 0.66);
+        ctx.fillText(label, lx, ly + 2);
       });
       ctx.restore();
     }
