@@ -433,6 +433,8 @@ button { cursor: pointer; }
 .lg.automaton { background: var(--automaton); }
 .lg.illuminate { background: var(--illuminate); }
 .lg.event { background: transparent; border: 1px solid var(--red-2); box-shadow: 0 0 5px var(--red); }
+.lg.zone { width: 12px; height: 8px; border-radius: 1px; background: rgba(224,74,59,.18); border: 1px dashed rgba(224,74,59,.75); }
+.lg.attack { background: transparent; border: 1px dashed var(--red-2); box-shadow: 0 0 6px var(--red); }
 .map-controls { position: absolute; left: 18px; bottom: 42px; display: flex; flex-direction: row; gap: 4px; z-index: 3; }
 .map-controls button {
   width: 30px; height: 28px; border: 1px solid #264361; background: rgba(9,10,7,.85); color: var(--text-2);

@@ -763,3 +763,4 @@ self.scheduler.start()
 - 前端弹层底部文案改为说明自动来源（lolesports.com / r6esports.com，随「刷新赛程」更新），空态提示同步更新。
 - 版本 `?v=56 → ?v=57`，功能版本 `2.3.0 → 2.4.0`；新增 2 个解析单测（`RosterSourceTests`），测试 47 项通过。
 - 同轮小修（`?v=58`）：地图页缩放按钮 `.map-controls` 从右上改到左下横排（`left: 18px; bottom: 42px; flex-direction: row`），修掉与右侧「银河战争态势」面板的 `+/−/FIT` 重叠。
+- 地图敌占范围标注（`?v=59`，未升功能版本）：`web/js/map.js` 新增 `convexHull()` 与 `drawSectors(ctx)`（在 `drawSupplyLines` 前调用）：按 `data/planets.json` 的 `sector` 分组，敌方星球数 > 人类即视为敌占片区，按主敌方阵营色绘凸包（填充 alpha 0.10、虚线描边 alpha 0.42、标签钉在凸包顶边 `<SECTOR> // <FACTION>`）；片区存在敌方 event（`event.faction.key ∈ ['terminids','automaton','illuminate']`）时额外画进攻片区（填充 alpha 0.06、虚线 alpha 0.5、标签 `<SECTOR> // 进攻中`），人类片区同样绘制。`drawPlanets()` 中敌方持有星球常驻径向光晕（alpha 0.17），event 环改用攻击方阵营色 `COLORS[event.faction.key]`；图例新增 `.lg.zone` 敌占片区 / `.lg.attack` 进攻中。截图 `docs/screenshot-map.png` 已更新。
