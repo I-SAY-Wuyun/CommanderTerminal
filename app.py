@@ -34,6 +34,7 @@ from hd2.config import (
     normalize_zorder,
     save_settings,
 )
+from hd2 import roster as roster_cache
 from hd2.events import event_targets
 from hd2.modules import ModuleRegistry, load_registry
 from hd2.scheduler import Scheduler
@@ -467,6 +468,14 @@ class AppController:
         save_settings(self.settings)
         return self.events_payload()
 
+    def import_roster(self, game: str, html: str) -> dict:
+        """Parse a locally saved portal page into the roster cache and push."""
+        regions = roster_cache.import_html(game, html)
+        LOG.info("Roster import via bridge: %s (%s regions)", game, len(regions))
+        payload = self.events_payload()
+        self._push({"type": "events", "data": payload})
+        return payload
+
     def refresh_events(self, force: bool = True) -> dict:
         """Sync every events module, then push the fresh calendar to the UI."""
         for module in self.registry.enabled():
@@ -641,6 +650,10 @@ class Bridge:
     def toggle_event_watch(self, game: str, target_id: str) -> dict:
         """Pin or unpin a team/tournament countdown target."""
         return self._controller.toggle_event_watch(str(game), str(target_id))
+
+    def import_roster(self, game: str, html: str) -> dict:
+        """Import a saved Liquipedia Portal:Teams page (no network involved)."""
+        return self._controller.import_roster(str(game), str(html))
 
     def refresh_events(self) -> dict:
         """Manual refresh: sync in the background, UI gets a push when done."""

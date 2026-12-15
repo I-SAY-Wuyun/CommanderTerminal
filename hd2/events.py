@@ -381,5 +381,29 @@ def event_targets(board: dict) -> list[dict]:
                     "teams": list(item.get("teams") or []),
                 }
     targets.extend(teams.values())
+    known = {target["id"] for target in targets}
+    for row in (board.get("roster") or {}).get("teams") or []:
+        name = str((row or {}).get("name") or "").strip()
+        target_id = f"team:{name}"
+        if not name or target_id in known:
+            continue
+        known.add(target_id)
+        region = str((row or {}).get("region") or "").strip()
+        targets.append(
+            {
+                "id": target_id,
+                "game": board.get("id"),
+                "kind": "team",
+                "label": name,
+                "sub": f"{region} · 赛程待定" if region else "赛程待定",
+                "region": region,
+                "start_utc": None,
+                "end_utc": None,
+                "starts_in": None,
+                "city": "",
+                "country": "",
+                "teams": [name],
+            }
+        )
     targets.sort(key=lambda target: (target["starts_in"] is None, target["starts_in"] or 0))
     return targets

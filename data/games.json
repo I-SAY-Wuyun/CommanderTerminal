@@ -32,7 +32,7 @@
         "Six Invitational/2027"
       ],
       "discover": true,
-      "max_pages": 8
+      "max_pages": 3
     },
     {
       "id": "lol",
@@ -50,7 +50,7 @@
         "World Championship/2027"
       ],
       "discover": true,
-      "max_pages": 8
+      "max_pages": 3
     },
     {
       "id": "ow2",

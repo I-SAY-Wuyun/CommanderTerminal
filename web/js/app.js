@@ -28,6 +28,7 @@
     widgetAlert: null,
     events: null,
     evPrimary: {},
+    evCollapsed: readCollapsed(),
     evPickerGame: '',
     mode: 'widget',
     alertQueue: [],
@@ -274,6 +275,8 @@
       evView.addEventListener('click', (event) => {
         const add = event.target.closest('[data-ev-add]');
         if (add) { APP.evPickerGame = add.dataset.evAdd; renderEventPicker(); return; }
+        const region = event.target.closest('[data-ev-toggle-region]');
+        if (region) { evToggleRegion(region.dataset.evToggleRegion); return; }
         const pick = event.target.closest('[data-ev-pick]');
         if (pick) { evToggleWatch(pick.dataset.evGame, pick.dataset.evPick); return; }
         const unpin = event.target.closest('[data-ev-unpin]');
@@ -281,6 +284,10 @@
         const target = event.target.closest('[data-ev-target]');
         if (target) { evSetPrimary(target.dataset.evGame, target.dataset.evTarget); return; }
         if (event.target.closest('[data-ev-close]')) { APP.evPickerGame = ''; renderEventPicker(); }
+      });
+      evView.addEventListener('change', (event) => {
+        const input = event.target.closest('#ev-roster-file');
+        if (input && input.files && input.files[0]) evImportRoster(input.files[0]);
       });
     }
     $('#shortcut-btn').addEventListener('click', createShortcut);
@@ -696,6 +703,22 @@
     </div>`;
   }
 
+  function readCollapsed() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('ev.collapsed') || '[]');
+      return Array.isArray(raw) ? raw.map(String) : [];
+    } catch (err) { return []; }
+  }
+
+  function evToggleRegion(region) {
+    const index = APP.evCollapsed.indexOf(region);
+    if (index >= 0) APP.evCollapsed.splice(index, 1);
+    else APP.evCollapsed.push(region);
+    try { localStorage.setItem('ev.collapsed', JSON.stringify(APP.evCollapsed)); } catch (err) { /* noop */ }
+    const group = document.querySelector(`.ev-pick-group[data-ev-region="${region.replace(/"/g, '\\"')}"]`);
+    if (group) group.classList.toggle('is-collapsed', index < 0);
+  }
+
   function evTag(game, target, primary) {
     const short = target.starts_in === null ? '—' : evShort(target.start_utc);
     return `<span class="ev-tag${primary ? ' is-primary' : ''}">
@@ -769,8 +792,24 @@
     };
     const groups = [];
     if (events.length) groups.push(`<div class="ev-pick-group"><b>赛事</b>${events.map(row).join('')}</div>`);
-    if (teams.length) groups.push(`<div class="ev-pick-group"><b>队伍</b>${teams.map(row).join('')}</div>`);
-    if (!groups.length) groups.push('<div class="ev-pick-empty">还没有可关注的队伍或赛事：队伍列表来自在线赛程，Liquipedia/lolesports 可达后会自动出现。</div>');
+    if (teams.length) {
+      const byRegion = new Map();
+      teams.forEach((team) => {
+        const region = team.region || '其他';
+        if (!byRegion.has(region)) byRegion.set(region, []);
+        byRegion.get(region).push(team);
+      });
+      byRegion.forEach((rows, region) => {
+        const collapsed = APP.evCollapsed.includes(region);
+        groups.push(`<div class="ev-pick-group${collapsed ? ' is-collapsed' : ''}" data-ev-region="${esc(region)}">
+          <button class="ev-pick-region" data-ev-toggle-region="${esc(region)}" title="展开 / 收起 ${esc(region)}">
+            <span>${esc(region)}</span><b>${rows.length}</b><i>▾</i>
+          </button>
+          <div class="ev-pick-rows">${rows.map(row).join('')}</div>
+        </div>`);
+      });
+    }
+    if (!groups.length) groups.push('<div class="ev-pick-empty">还没有可关注的队伍或赛事：队伍名单来自 Liquipedia 战队门户，赛程可实时同步。</div>');
     return groups.join('');
   }
 
@@ -788,7 +827,23 @@
           <button class="ev-pick-close" data-ev-close="1">×</button>
         </div>
         <div class="ev-pick-body">${evPickerTargets(game)}</div>
+        <div class="ev-pick-foot">
+          <span>没有队伍？在浏览器打开 Liquipedia 的 ${esc(game.id === 'r6' ? 'rainbowsix' : 'leagueoflegends')} Portal:Teams，另存为 .html 后导入（离线解析，不联网）。</span>
+          <label class="ev-pick-import">导入名单页面<input type="file" id="ev-roster-file" accept=".html,.htm"></label>
+        </div>
       </div>`;
+  }
+
+  async function evImportRoster(file) {
+    if (!file || !apiReady()) { toast('桥接未就绪，稍后再试。', 'error'); return; }
+    try {
+      const html = await file.text();
+      const payload = await callApi('import_roster', APP.evPickerGame, html);
+      if (payload && payload.games) { APP.events = payload; renderEventBoard(); }
+      toast('队伍名单已导入并按赛区分组。', 'ok');
+    } catch (err) {
+      toast('导入失败：请确认文件是 Liquipedia 的 Portal:Teams 页面存档。', 'error');
+    }
   }
 
   function evSetPrimary(gameId, targetId) {

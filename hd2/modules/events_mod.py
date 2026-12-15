@@ -17,6 +17,7 @@ import threading
 from datetime import datetime, timezone
 
 from ..events import Event, fetch_liquipedia, fetch_lolesports, iso, load_builtin, now_utc
+from .. import roster as roster_cache
 from .base import BaseModule, GameInfo, WidgetCard
 
 LOG = logging.getLogger(__name__)
@@ -66,6 +67,9 @@ class EventsModule(BaseModule):
     def sync(self, force: bool = False) -> None:
         cfg = self.config
         fallback = load_builtin(self.info.id)
+        # One roster request per manual refresh at most; the portal cache is 24h.
+        if roster_cache.is_stale() or force:
+            roster_cache.refresh(self.info.id)
         try:
             injected = getattr(self, "_fetch", None)
             if callable(injected):
@@ -121,6 +125,7 @@ class EventsModule(BaseModule):
             "updated_utc": iso(updated) if updated else None,
             "error": error,
             "items": [event.as_dict(at) for event in events[:8]],
+            "roster": roster_cache.roster_payload(self.info.id),
         }
 
     def widget_card(self) -> WidgetCard | None:

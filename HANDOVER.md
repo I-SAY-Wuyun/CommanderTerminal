@@ -733,3 +733,22 @@ self.scheduler.start()
 - **本地记忆永不入库**：`/memory/`、`/.memory/`、`/AGENTS.local.md`、`/HANDOVER.local.md`、`/notes.local.md`、`/.dsh/`（`git check-ignore memory/project-memory.md` 应命中 `.gitignore`）。`memory/` 里放 `project-memory.md`、`session-log.md` 与 `tools/`（CDP 客户端、`hd2_theme.py` 调色板生成器、静态检查、临时快照 `old-style.css`）。
 - 入库内容：源码（`app.py`、`hd2/`、`web/`、`data/`、`tests/`、`packaging/`）、文档（`README.md`、`HANDOVER.md`、`docs/ROADMAP-v2.md`）、10 张截图（含备忘/赛事占位）、打包与安装脚本，共 57 个文件。
 - 发布安装包不放进 git：需要时按 §7 流程 `build.ps1` 重新构建，再把 `dist/CommanderTerminal` 打成 zip 挂到 Release。
+
+### 6.2.11 战队名单（2026-12-15，v2.3.0）
+
+用户要战队筛选内容，但本机 IP 仍被 Liquipedia 429（网页与 `api.liquipedia.net` 均 429，代理不可用），lolesports 仍 403。本轮只做「不联网也能拿到名单」的路径，未再请求 Liquipedia。
+
+**解析与缓存**：
+
+- 新增 `hd2/roster.py`：`parse_portal(html, game)` 解析 Liquipedia `Portal:Teams` 的 `span.team-template-text a`，按最近的 `h2–h5` 标题归区；`REGION_ALIASES`（LoL：中国 LPL / 韩国 LCK / 欧洲 EMEA / 北美 LCS / 巴西 CBLOL / 拉美 LLA / 越南 VCS / 亚太 PCS / 日本 LJL / 大洋洲 OCE）与 `REGION_ALIASES_R6`（亚太 / 中国 / 韩国 / 日本 / 欧洲 / 北美 / 南美 / 巴西 / 拉美 / 大洋洲 / 中东及非洲 / 国际）。缓存写 `data/teams.json`（已 gitignore）。
+- `roster.import_html(game, html)`：把用户另存的页面存档直接解析入缓存（来源标 `local-file-import`），不触发网络；`roster.refresh(game, force)` 仍保留联网刷新（24h TTL、3s 间隔）。
+- `events_mod.sync()`：`if roster_cache.is_stale() or force: roster_cache.refresh(...)`；`payload()` 附 `roster`。
+
+**API / 前端**：
+
+- `hd2/events.py::event_targets(board)` 追加 roster 队伍 target（`region`、`sub: "REGION · 赛程待定"`、`starts_in: None`），与赛历里的 team target 按 id 去重。
+- `app.py` 新增 `AppController.import_roster(game, html)` 与 `Bridge.import_roster`，解析后 `_push({"type":"events",...})`。
+- `web/js/app.js`：弹层队伍按 `team.region || '其他'` 分组，`.ev-pick-region` 点击调用 `evToggleRegion()` 折叠/展开（`localStorage["ev.collapsed"]`，类 `.is-collapsed`，箭头旋转）；底部 `导入名单页面` 文件选择调用 `import_roster`，离线解析后刷新分组。修复：`classList.toggle('is-collapsed', index < 0)`（原实现取反导致点不动）。
+- 版本 `?v=48 → ?v=56`，功能版本 `2.3.0`；测试仍 45 项通过、`static_check` 通过。
+
+**待办**：需要真实 Liquipedia 页面存档（用户浏览器完成一次人机验证后另存，或解封后点一次「刷新赛程」）；当前 `data/teams.json` 为空，弹层会按空态提示并显示导入按钮。
