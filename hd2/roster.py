@@ -1,15 +1,17 @@
-"""Team roster scraped from Liquipedia's per-game team portals.
+"""Team rosters from key-free esports pages, grouped by region.
 
 The events picker wants real teams grouped by region even when no schedule is
-published.  Liquipedia maintains a curated ``Portal:Teams`` page per game with
-regional sections, which is the closest thing to an authoritative list we can
-reach without an API key.  This module fetches that page at a very low rate,
-parses the team cards, and caches the result in ``data/teams.json`` so the app
-never blocks on the network.
+published.  Two public pages carry that data without an API key:
 
-Only the portal HTML is parsed; no page is modified and no login is involved.
-The fetch respects a 3 second gap between requests and re-uses the shared
-:mod:`hd2.netcache` cache, so a blocked IP fails soft instead of hammering.
+* lolesports.com embeds its current ``Team`` objects (with ``homeLeague``) in
+  the shell HTML, so one GET yields every active LoL roster by league.
+* r6esports.com/global-standings ships its Next.js payload with the current
+  Rainbow Six teams; each team carries a region emblem we map to a label.
+
+Both sources are fetched on the normal event refresh cycle (24h cache in
+``data/teams.json``) and fail soft: a network problem keeps the previous cache
+so the UI never blocks on the network.  Liquipedia portal HTML import remains
+as an offline fallback (``import_html``).
 """
 from __future__ import annotations
 
@@ -162,22 +164,129 @@ def parse_portal(html: str, game: str) -> dict[str, list[str]]:
     return {region: teams for region, teams in parser.regions.items() if teams}
 
 
-def _fetch(game: str, force: bool = False) -> str:
-    wiki, page = PORTALS[game]
-    url = f"https://liquipedia.net/{wiki}/{page}"
-    payload, _status = http_cached(
-        url,
-        ttl=24 * 3600,
-        headers={
-            "User-Agent": "CommanderTerminal/2.2 (desktop widget; contact: local-user) python-urllib",
-            "Accept-Encoding": "gzip",
-            "Accept": "text/html",
-        },
-        timeout=25,
-        force=force,
-    )
-    time.sleep(3)  # be a good citizen: at most one portal hit every few seconds
+#: league brand reported by lolesports.com -> the Chinese region label the UI uses
+LEAGUE_REGIONS = {
+    "LPL": "中国 LPL",
+    "LCK": "韩国 LCK",
+    "LEC": "欧洲 EMEA",
+    "LCS": "北美 LCS",
+    "CBLOL": "巴西 CBLOL",
+    "LCP": "亚太 LCP",
+    "LLA": "拉美 LLA",
+    "VCS": "越南 VCS",
+    "LJL": "日本 LJL",
+    "LCO": "大洋洲 OCE",
+    "LFL": "欧洲 EMEA",
+    "CBLOL Academy": "巴西 CBLOL",
+    "NACL": "北美 LCS",
+    "LCK CL": "韩国 LCK",
+}
+
+#: r6esports.com global standings ships a region emblem instead of a region name.
+R6_REGION_LOGOS = {
+    "4f8e6c72": "南美",
+    "3de8655b": "北美",
+    "4954294b": "欧洲",
+    "1ed9604f": "亚太",
+    "1b829117": "中国",
+}
+
+#: automatic, key-free roster sources: one page GET per refresh
+SOURCES = {
+    "lol": "https://lolesports.com/",
+    "r6": "https://www.r6esports.com/global-standings",
+}
+
+_BROWSER_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept-Encoding": "gzip",
+    "Accept": "text/html,application/xhtml+xml",
+}
+
+
+def _get_html(url: str, force: bool = False) -> str:
+    payload, _status = http_cached(url, ttl=24 * 3600, headers=_BROWSER_HEADERS, timeout=30, force=force)
     return payload.decode("utf-8", "replace") if isinstance(payload, bytes) else str(payload or "")
+
+
+def _lolesports_regions(html: str) -> dict[str, list[str]]:
+    """Pull the ``Team`` JSON objects embedded in the lolesports.com shell page."""
+    decoder = json.JSONDecoder()
+    marker = '{"__typename":"Team","id":'
+    teams: dict[str, dict] = {}
+    pos = 0
+    while True:
+        start = html.find(marker, pos)
+        if start < 0:
+            break
+        try:
+            obj, end = decoder.raw_decode(html[start:])
+        except ValueError:
+            pos = start + 1
+            continue
+        pos = start + max(end, 1)
+        if not isinstance(obj, dict):
+            continue
+        name = str(obj.get("name") or "").strip()
+        league = obj.get("homeLeague") or {}
+        if not name or not isinstance(league, dict):
+            continue
+        if name not in teams or not teams[name].get("homeLeague"):
+            teams[name] = obj
+    regions: dict[str, list[str]] = {}
+    for name, obj in teams.items():
+        league = str((obj.get("homeLeague") or {}).get("name") or "").strip()
+        if not league:
+            continue
+        label = LEAGUE_REGIONS.get(league, league)
+        bucket = regions.setdefault(label, [])
+        if name not in bucket:
+            bucket.append(name)
+    return regions
+
+
+def _r6esports_regions(html: str) -> dict[str, list[str]]:
+    """Parse the Next.js standings payload of r6esports.com/global-standings."""
+    match = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html or "", re.S)
+    if not match:
+        return {}
+    try:
+        data = json.loads(match.group(1))
+    except ValueError:
+        return {}
+    try:
+        teams = data["props"]["pageProps"]["pageData"]["standings"]["teams"]
+    except (KeyError, TypeError):
+        return {}
+    regions: dict[str, list[str]] = {}
+    for team in teams if isinstance(teams, list) else []:
+        if not isinstance(team, dict):
+            continue
+        name = str(team.get("name") or "").strip()
+        if not name or name.lower() == "no name":
+            continue
+        logo = str(team.get("regionLogo") or "")
+        stem = logo.rsplit("/", 1)[-1][:8]
+        label = R6_REGION_LOGOS.get(stem, "其他")
+        bucket = regions.setdefault(label, [])
+        if name not in bucket:
+            bucket.append(name)
+    return regions
+
+
+def _fetch(game: str, force: bool = False) -> str:
+    """Fetch the roster page for one game (automatic, key-free source)."""
+    url = SOURCES.get(game, SOURCES["lol"])
+    return _get_html(url, force=force)
+
+
+def parse_source(game: str, html: str) -> dict[str, list[str]]:
+    """Parse a roster page from the game's automatic source."""
+    if game == "r6":
+        return _r6esports_regions(html)
+    if game == "lol":
+        return _lolesports_regions(html)
+    return {}
 
 
 def load_cache(path: Path | None = None) -> dict[str, Any]:
@@ -209,9 +318,15 @@ def roster_payload(game: str) -> dict[str, list[dict]]:
     return {"teams": teams, "events": []}
 
 
-def is_stale(max_age: int = 24 * 3600) -> bool:
+def is_stale(max_age: int = 24 * 3600, game: str | None = None) -> bool:
+    """Whether the cache (or one game's slice) is older than ``max_age`` seconds."""
     data = load_cache()
     updated = data.get("updated")
+    if game:
+        entry = (data.get("games") or {}).get(game) or {}
+        if not entry.get("updated"):
+            return True
+        updated = entry["updated"]
     if not updated:
         return True
     try:
@@ -240,7 +355,7 @@ def import_html(game: str, html: str) -> dict[str, list[str]]:
     data = load_cache()
     data.setdefault("schema", 1)
     data["updated"] = _utc_now()
-    data.setdefault("games", {})[game] = {"regions": regions, "source": "local-file-import"}
+    data.setdefault("games", {})[game] = {"regions": regions, "source": "local-file-import", "updated": _utc_now()}
     save_cache(data)
     LOG.info("Roster imported for %s: %s regions", game, len(regions))
     return regions
@@ -255,16 +370,16 @@ def refresh(game: str, force: bool = False) -> dict[str, list[str]]:
     try:
         html = _fetch(game, force=force)
     except Exception as exc:  # noqa: BLE001 - providers may be down
-        LOG.info("Roster portal fetch failed for %s: %s", game, exc)
+        LOG.info("Roster source fetch failed for %s: %s", game, exc)
         return regions_for(game)
-    regions = parse_portal(html, game)
+    regions = parse_source(game, html)
     if not regions:
-        LOG.info("Roster portal for %s returned no teams", game)
+        LOG.info("Roster source for %s returned no teams", game)
         return regions_for(game)
     data = load_cache()
     data.setdefault("schema", 1)
     data["updated"] = _utc_now()
-    data.setdefault("games", {})[game] = {"regions": regions, "source": f"https://liquipedia.net/{PORTALS[game][0]}/{PORTALS[game][1]}"}
+    data.setdefault("games", {})[game] = {"regions": regions, "source": SOURCES.get(game, ""), "updated": data["updated"]}
     save_cache(data)
     LOG.info("Roster updated for %s: %s regions", game, len(regions))
     return regions

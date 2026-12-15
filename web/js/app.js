@@ -809,7 +809,7 @@
         </div>`);
       });
     }
-    if (!groups.length) groups.push('<div class="ev-pick-empty">还没有可关注的队伍或赛事：队伍名单来自 Liquipedia 战队门户，赛程可实时同步。</div>');
+    if (!groups.length) groups.push(`<div class="ev-pick-empty">还没有可关注的队伍或赛事：队伍名单会自动从 ${game.id === 'r6' ? 'r6esports.com 全球排名' : 'lolesports.com'} 同步，随「刷新赛程」更新。</div>`);
     return groups.join('');
   }
 
@@ -828,7 +828,7 @@
         </div>
         <div class="ev-pick-body">${evPickerTargets(game)}</div>
         <div class="ev-pick-foot">
-          <span>没有队伍？在浏览器打开 Liquipedia 的 ${esc(game.id === 'r6' ? 'rainbowsix' : 'leagueoflegends')} Portal:Teams，另存为 .html 后导入（离线解析，不联网）。</span>
+          <span>队伍名单自动同步自 ${game.id === 'r6' ? 'r6esports.com 全球排名' : 'lolesports.com'}，随「刷新赛程」更新；如自动源长期不可用，可导入 Liquipedia Portal:Teams 存档作备用。</span>
           <label class="ev-pick-import">导入名单页面<input type="file" id="ev-roster-file" accept=".html,.htm"></label>
         </div>
       </div>`;

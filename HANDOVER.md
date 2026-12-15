@@ -1,7 +1,7 @@
 # 司令终端 Commander Terminal — 交接文档
 
 > 交接范围：项目定位、架构、关键实现决策、已知陷阱、构建发布流程、后续可做项。
-> 文档基于 v1.0.0 的交付状态编写，并叠加置顶/拖动修复、挂件 v2、M0 地基记录，2026-12-05 的产品改名「司令终端 Commander Terminal」与双配色改造（v2.0.0），以及 2026-12-08 的赛事模块（v2.1.0）与赛事关注卡片（v2.2.0）。
+> 文档基于 v1.0.0 的交付状态编写，并叠加置顶/拖动修复、挂件 v2、M0 地基记录，2026-12-05 的产品改名「司令终端 Commander Terminal」与双配色改造（v2.0.0），以及 2026-12-08 的赛事模块（v2.1.0）、赛事关注卡片（v2.2.0）与 2026-12-15 的梯队自动名单（v2.4.0）。
 
 ---
 
@@ -11,7 +11,7 @@
 |---|---|
 | 名称 | 司令终端 Commander Terminal（母产品）；标题栏 `司令终端 // COMMANDER TERMINAL`，标识与目录用 ASCII `CommanderTerminal` |
 | 类型 | Windows 桌面常驻小挂件 + 可展开的战术指挥大窗 |
-| 数据 | 母壳三个平级模块：`HD2 战术终端`（MO/行星事件/新闻/DSS/统计）、`赛事倒计时`（R6/LoL 赛历 + 倒计时，内置离线赛历 + Liquipedia/lolesports best-effort）、`备忘录`（占位）；备忘录地基已铺、业务未接线 |
+| 数据 | 母壳三个平级模块：`HD2 战术终端`（MO/行星事件/新闻/DSS/统计）、`赛事倒计时`（R6/LoL 赛历 + 倒计时 + 关注队伍/赛事，内置离线赛历 + Liquipedia/lolesports best-effort；队伍名单自动取 lolesports.com / r6esports.com 全球排名）、`备忘录`（占位）；备忘录地基已铺、业务未接线 |
 | 技术 | Python 3.11 + pywebview（EdgeChromium/WebView2）+ 原生 HTML/CSS/JS；PyInstaller onedir 打包 |
 | 安装位置 | 目标 `D:\工具\CommanderTerminal`（便携数据目录 `userdata\`，C 盘仅在开始菜单/启动菜单各留一个 `.lnk`）；本机当前仍是 1.x 的 `D:\工具\HelldiversTactical`，待重新打包后迁移 |
 | 发布方式 | 源码在 GitHub（公开），本地用 `build.ps1` 产出 `dist\CommanderTerminal` 后 `install.ps1` 安装；不把 zip 入库；仓库拟改名为 `CommanderTerminal`（见 §14） |
@@ -360,7 +360,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 | 产品名 | `APP_NAME = "Commander Terminal"` / `APP_NAME_ZH = "司令终端"` |
 | 标识 | `APP_ID = "CommanderTerminal"`；`LEGACY_APP_ID = "HelldiversTactical"`（仅用于迁移旧数据） |
 | 窗口标题 | `WINDOW_TITLE = "司令终端 // COMMANDER TERMINAL"`（`FindWindowW` 依赖该常量） |
-| 版本 | `VERSION = "2.2.0"`（`hd2/__init__.py` 同步） |
+| 版本 | `VERSION = "2.4.0"`（`hd2/__init__.py` 同步） |
 | 单实例 | `MUTEX_NAME = "Local\CommanderTerminal-v1-8D4B21"`（与旧版不再互斥，升级期可并存） |
 | 数据目录 | `COMMANDER_DATA_DIR` → 便携 `userdata/` → `%LOCALAPPDATA%\CommanderTerminal` → …；首次启动从旧目录拷 `settings.json`、`state/`、`alerts.json` |
 | exe / 安装目录 | `CommanderTerminal.exe`、`D:\工具\CommanderTerminal`、开始菜单与启动项 `司令终端.lnk` |
@@ -752,3 +752,13 @@ self.scheduler.start()
 - 版本 `?v=48 → ?v=56`，功能版本 `2.3.0`；测试仍 45 项通过、`static_check` 通过。
 
 **待办**：需要真实 Liquipedia 页面存档（用户浏览器完成一次人机验证后另存，或解封后点一次「刷新赛程」）；当前 `data/teams.json` 为空，弹层会按空态提示并显示导入按钮。
+
+### 6.2.12 队伍名单自动同步（2026-12-15，v2.4.0）
+
+用户要求战队名单不靠一次性下载、之后还能更新。LoL 与 R6 各找到一个免 key、可自动刷新的公开页（`GET` 一次即可）：
+
+- **LoL**：`https://lolesports.com/` 首页 HTML 内嵌 `{"__typename":"Team","id":…}` JSON，`hd2/roster.py::_lolesports_regions` 用 `json.JSONDecoder().raw_decode` 扫描并按 `homeLeague.name` 归区（LPL / LCK / LEC / LCS / CBLOL / LCP / LLA 等，映射见 `LEAGUE_REGIONS`）。实测 58 队：中国 LPL 14、韩国 LCK 10、欧洲 EMEA 10、北美 LCS 8、巴西 CBLOL 8、亚太 LCP 8。
+- **R6**：`https://www.r6esports.com/global-standings` 的 `<script id="__NEXT_DATA__">` → `props.pageProps.pageData.standings.teams`（68 队；字段 `name`、`regionLogo` 等，无 region 文本）。`_r6esports_regions` 用队标 URL 文件名前缀映射赛区：`4f8e6c72`→南美、`3de8655b`→北美、`4954294b`→欧洲、`1ed9604f`→亚太、`1b829117`→中国；名字为 `No name` 的占位队跳过。实测 67 队：南美 11、北美 10、欧洲 10、亚太 26、中国 10。
+- `roster.SOURCES = {"lol": "https://lolesports.com/", "r6": "https://www.r6esports.com/global-standings"}`；`refresh(game, force)` 走 `_fetch` → `parse_source`，缓存写 `data/teams.json`（24h TTL，失败保留旧缓存）；`events_mod.sync()` 已按 `is_stale() or force` 调用，所以点「刷新赛程」或 30 分钟调度都会顺带更新名单；无需任何 key，也不再需要手工下载。`import_html` 保留为离线备用。
+- 前端弹层底部文案改为说明自动来源（lolesports.com / r6esports.com，随「刷新赛程」更新），空态提示同步更新。
+- 版本 `?v=56 → ?v=57`，功能版本 `2.3.0 → 2.4.0`；新增 2 个解析单测（`RosterSourceTests`），测试 47 项通过。

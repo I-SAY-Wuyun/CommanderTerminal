@@ -211,3 +211,35 @@ class TargetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RosterSourceTests(unittest.TestCase):
+    """Parsing the automatic, key-free roster sources."""
+
+    def test_lolesports_regions_groups_by_league(self) -> None:
+        from hd2 import roster
+
+        html = (
+            'xx{"__typename":"Team","id":"1","name":"T1","code":"T1",'
+            '"homeLeague":{"id":"1","name":"LCK"}}'
+            'yy{"__typename":"Team","id":"2","name":"TOP ESPORTS","code":"TES",'
+            '"homeLeague":{"id":"2","name":"LPL"}}'
+        )
+        regions = roster._lolesports_regions(html)
+        self.assertEqual(regions, {"韩国 LCK": ["T1"], "中国 LPL": ["TOP ESPORTS"]})
+
+    def test_r6esports_regions_uses_region_logo(self) -> None:
+        import json
+
+        from hd2 import roster
+
+        payload = {
+            "props": {"pageProps": {"pageData": {"standings": {"teams": [
+                {"name": "FaZe Clan", "regionLogo": "https://x/4f8e6c72-5e5c.png"},
+                {"name": "Team Falcons", "regionLogo": "https://x/4954294b-812b.png"},
+                {"name": "No name", "regionLogo": "https://x/none.png"},
+            ]}}}}
+        }
+        html = '<script id="__NEXT_DATA__" type="application/json">' + json.dumps(payload) + '</script>'
+        regions = roster._r6esports_regions(html)
+        self.assertEqual(regions, {"南美": ["FaZe Clan"], "欧洲": ["Team Falcons"]})

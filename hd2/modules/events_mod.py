@@ -68,7 +68,7 @@ class EventsModule(BaseModule):
         cfg = self.config
         fallback = load_builtin(self.info.id)
         # One roster request per manual refresh at most; the portal cache is 24h.
-        if roster_cache.is_stale() or force:
+        if roster_cache.is_stale(game=self.info.id) or force:
             roster_cache.refresh(self.info.id)
         try:
             injected = getattr(self, "_fetch", None)
