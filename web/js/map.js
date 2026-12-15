@@ -15,28 +15,6 @@
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-  function convexHull(points) {
-    const pts = points.slice().sort((a, b) => (a.x - b.x) || (a.y - b.y));
-    if (pts.length < 3) return pts;
-    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-    const lower = [];
-    pts.forEach((p) => {
-      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
-      lower.push(p);
-    });
-    const upper = [];
-    for (let i = pts.length - 1; i >= 0; i -= 1) {
-      const p = pts[i];
-      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
-      upper.push(p);
-    }
-    lower.pop();
-    upper.pop();
-    return lower.concat(upper);
-  }
-
-  const ENEMY_KEYS = ['terminids', 'automaton', 'illuminate'];
-
   function hexToRgba(hex, alpha) {
     const value = hex.replace('#', '');
     const r = parseInt(value.slice(0, 2), 16);
@@ -345,7 +323,6 @@
 
       this.drawStars(ctx, time);
       this.drawGrid(ctx);
-      this.drawSectors(ctx);
       this.drawSupplyLines(ctx);
       this.drawAttacks(ctx, time);
       this.drawPlanets(ctx, time);
@@ -390,64 +367,6 @@
       ctx.strokeStyle = 'rgba(255,232,26,0.08)';
       ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
-      ctx.restore();
-    }
-
-    drawSectors(ctx) {
-      const groups = new Map();
-      this.planets.forEach((planet) => {
-        if (!planet.sector) return;
-        if (!groups.has(planet.sector)) groups.set(planet.sector, []);
-        groups.get(planet.sector).push(planet);
-      });
-      ctx.save();
-      groups.forEach((list, name) => {
-        const counts = { humans: 0, terminids: 0, automaton: 0, illuminate: 0, unknown: 0 };
-        list.forEach((planet) => {
-          const key = (planet.owner && planet.owner.key) || 'unknown';
-          counts[key] = (counts[key] || 0) + 1;
-        });
-        const enemyTotal = ENEMY_KEYS.reduce((sum, key) => sum + counts[key], 0);
-        const human = counts.humans || 0;
-        // Enemies currently pushing into this sector (defense in progress or
-        // a hostile event on an enemy-held planet).
-        const pushes = list.filter((planet) => planet.event && ENEMY_KEYS.includes((planet.event.faction || {}).key || ''));
-        const enemyOwned = enemyTotal > human;
-        const contested = pushes.length > 0;
-        if (!enemyTotal && !contested) return;
-        if (!enemyOwned && !contested) return;
-        // Dominant enemy for the tint, or the attacker when the sector is mostly human.
-        let key = ENEMY_KEYS.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0))[0];
-        if (!counts[key] && contested) key = (pushes[0].event.faction || {}).key || key;
-        const color = COLORS[key] || COLORS.unknown;
-        const pts = list.map((planet) => this.worldToScreen(planet.x, planet.y));
-        const cx = pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
-        const cy = pts.reduce((sum, p) => sum + p.y, 0) / pts.length;
-        const hull = convexHull(pts.map((p) => ({ x: cx + (p.x - cx) * 1.10 + 4, y: cy + (p.y - cy) * 1.10 + 4 })));
-        if (hull.length >= 3) {
-          ctx.beginPath();
-          hull.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
-          ctx.closePath();
-          ctx.fillStyle = hexToRgba(color, enemyOwned ? 0.10 : 0.06);
-          ctx.fill();
-          ctx.setLineDash(enemyOwned ? [4, 5] : [2, 4]);
-          ctx.strokeStyle = hexToRgba(color, enemyOwned ? 0.42 : 0.5);
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-        // Sector label: "<NAME> // <FACTION>" pinned to the top edge of the hull.
-        const label = `${name.toUpperCase()} // ${contested ? '进攻中' : (FACTION_LABEL[key] || 'HOSTILE')}`;
-        ctx.font = '600 7px Bahnschrift, "Microsoft YaHei UI", sans-serif';
-        const tw = ctx.measureText(label).width;
-        const topY = hull.length ? Math.min(...hull.map((point) => point.y)) : cy;
-        const lx = clamp(cx - tw / 2, 10, Math.max(10, this.width - tw - 12));
-        const ly = topY - 7;
-        ctx.fillStyle = 'rgba(4,5,3,0.80)';
-        ctx.fillRect(lx - 3, ly - 7, tw + 7, 11);
-        ctx.fillStyle = hexToRgba(color, contested ? 0.95 : 0.66);
-        ctx.fillText(label, lx, ly + 2);
-      });
       ctx.restore();
     }
 
@@ -512,12 +431,10 @@
         const isHover = this.hover && this.hover.index === planet.index;
         const isMo = moTargets.has(planet.index);
 
-        const isEnemyHeld = ENEMY_KEYS.includes((planet.owner && planet.owner.key) || '');
-        if (isEvent || isSelected || isHover || planet.index === 0 || isEnemyHeld) {
-          const glowAlpha = isSelected ? 0.35 : (isEvent ? 0.24 : (isEnemyHeld ? 0.17 : 0.22));
+        if (isEvent || isSelected || isHover || planet.index === 0) {
           const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, radius * 5.2);
-          glow.addColorStop(0, hexToRgba(ownerColor, glowAlpha));
-          glow.addColorStop(0.35, hexToRgba(ownerColor, isEnemyHeld && !isEvent ? 0.10 : 0.08));
+          glow.addColorStop(0, hexToRgba(ownerColor, isSelected ? 0.35 : 0.22));
+          glow.addColorStop(0.35, hexToRgba(ownerColor, 0.08));
           glow.addColorStop(1, hexToRgba(ownerColor, 0));
           ctx.fillStyle = glow;
           ctx.beginPath(); ctx.arc(s.x, s.y, radius * 5.2, 0, Math.PI * 2); ctx.fill();
@@ -535,8 +452,7 @@
         ctx.beginPath(); ctx.arc(s.x, s.y, radius * 0.38, 0, Math.PI * 2); ctx.fill();
 
         if (isEvent && planet.event) {
-          const atkKey = (planet.event.faction && planet.event.faction.key) || '';
-          const eventColor = COLORS[atkKey] || (planet.event.is_defense ? '#ff5d3a' : '#ffd45a');
+          const eventColor = planet.event.is_defense ? '#ff5d3a' : '#ffd45a';
           ctx.strokeStyle = hexToRgba(eventColor, 0.55 + pulse * 0.4);
           ctx.lineWidth = 1;
           ctx.beginPath(); ctx.arc(s.x, s.y, radius + 5 + pulse * 2.5, 0, Math.PI * 2); ctx.stroke();
