@@ -433,7 +433,7 @@ button { cursor: pointer; }
 .lg.automaton { background: var(--automaton); }
 .lg.illuminate { background: var(--illuminate); }
 .lg.event { background: transparent; border: 1px solid var(--red-2); box-shadow: 0 0 5px var(--red); }
-.map-controls { position: absolute; right: 18px; top: 74px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
+.map-controls { position: absolute; left: 18px; bottom: 42px; display: flex; flex-direction: row; gap: 4px; z-index: 3; }
 .map-controls button {
   width: 30px; height: 28px; border: 1px solid #264361; background: rgba(9,10,7,.85); color: var(--text-2);
   font-family: var(--font-mono); font-size: 13px; backdrop-filter: blur(3px);

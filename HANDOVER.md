@@ -762,3 +762,4 @@ self.scheduler.start()
 - `roster.SOURCES = {"lol": "https://lolesports.com/", "r6": "https://www.r6esports.com/global-standings"}`；`refresh(game, force)` 走 `_fetch` → `parse_source`，缓存写 `data/teams.json`（24h TTL，失败保留旧缓存）；`events_mod.sync()` 已按 `is_stale() or force` 调用，所以点「刷新赛程」或 30 分钟调度都会顺带更新名单；无需任何 key，也不再需要手工下载。`import_html` 保留为离线备用。
 - 前端弹层底部文案改为说明自动来源（lolesports.com / r6esports.com，随「刷新赛程」更新），空态提示同步更新。
 - 版本 `?v=56 → ?v=57`，功能版本 `2.3.0 → 2.4.0`；新增 2 个解析单测（`RosterSourceTests`），测试 47 项通过。
+- 同轮小修（`?v=58`）：地图页缩放按钮 `.map-controls` 从右上改到左下横排（`left: 18px; bottom: 42px; flex-direction: row`），修掉与右侧「银河战争态势」面板的 `+/−/FIT` 重叠。
