@@ -763,3 +763,20 @@ self.scheduler.start()
 - 前端弹层底部文案改为说明自动来源（lolesports.com / r6esports.com，随「刷新赛程」更新），空态提示同步更新。
 - 版本 `?v=56 → ?v=57`，功能版本 `2.3.0 → 2.4.0`；新增 2 个解析单测（`RosterSourceTests`），测试 47 项通过。
 - 同轮小修（`?v=58`）：地图页缩放按钮 `.map-controls` 从右上改到左下横排（`left: 18px; bottom: 42px; flex-direction: row`），修掉与右侧「银河战争态势」面板的 `+/−/FIT` 重叠。
+
+### 6.2.13 地图敌占标注（已回退，2026-12-16）
+
+- 试做两版：凸包片区（`a98817b`）与连续扇区弧带（`daa3778`，`?v=59→61`）。用户看图后判定「区块没连起来」「太奇怪了，回退吧」，两版均 `git revert`（`2436cf4`、`67c3019`）。**当前代码没有敌占色块/光晕/「进攻中」图例**，地图保持 `?v=58`、2.4.0；之后不要再默认加回此类着色，若要加须先征得同意且从最轻量方案起步。
+
+### 6.3 v3 插件化规划（2026-12-18，仅文档，未写代码）
+
+用户下达新方向并要求「先行规划，不实际工作」，同时要求 README 按规划改写：
+
+- 司令终端 = **插件集合体**：HD2、赛季倒计时（现「赛事倒计时」，v3 统一更名）、备忘录都降为附属插件；母壳只留窗口、停靠栏、插件商店、主题容器、托盘。
+- 小界面（380×160）= 品牌头 + **插件小图标停靠栏** + 当前插件小界面；点图标切插件；图标**拖动排序**（Pointer Events，6px 阈值），顺序写 `settings.plugins.order`，大小界面共用。
+- 新增**插件商店**（母壳界面）：激活/停用插件（`plugins.active`），**备忘录默认激活**（全新安装 `active=["notes"]`，老用户按旧 features 迁移）；`api` 不兼容的灰显；不卸载、不联网商店。
+- 新插件 `naa-archive`「九类异常处理局档案汇编」：内容= `https://i-say-wuyun.github.io/NAA-site/`（用户本人著作，已授权）。实测站点：Vite SPA，相对路径资源（`./assets/index-JZuOTDD1.js` ~187KB、`./assets/index-C3w4pl_U.css` ~58KB、`./secure/index.enc.json` ~18KB 加密+gzip 内容索引）、SPA 内部含总则/编例、九类异常（传播种/超越种/生物种/拟人种/附着种/光阴种/位面种/灾害种/概念种）、在册卷宗（筛选/排序/搜索/摘要）、阅读器（全文/上一卷下一卷/复制链接/分享/归档章）、阅读进度（已读到底/刚开头/继续阅读/清除/接上次读到的地方）、在册人员（调查部/执行部/信息部/工程部/医疗部/外勤队，按部门、每人卷宗云、类别篇名云）、原创性声明。**推荐封装**：上游构建产物原样放入 `plugins/naa-archive/site/`，大界面用沙箱 iframe 承载整站（离线可用、交互原样），小界面用原生摘要卡（继续阅读卷名+进度 / 在册统计）；`scripts/sync_naa.py` 同步上游更新；主题 `theme.key="naa"`。需先处理 iframe 与母壳同源 `localStorage` 键隔离。
+- 插件标准 v1（写进 `docs/PLAN-v3-plugins.md §7`）：`plugins/<id>/` = `plugin.json` 清单 + `icon.svg`（24×24 currentColor）+ `PluginBase` 子类（`activate/deactivate/bootstrap/small_state/handle/refresh`）+ `web/view.js`（`renderSmall` 380×100 / `renderBig` 1440×900、最小 1100×700 / `update` / `destroy`）+ 商店元数据（listed/default_active/category/summary/permissions/publisher）+ 测试 + 文档截图；`static_check` 与 `tests/test_plugins.py` 增补校验；母壳不得按插件 id 特判。
+- 桥接：`plugin_call(id, action, payload)` + `{type:"plugin", id, data}` 推送；旧桥保留薄适配。主题由清单 `theme.key` 驱动（hd2/paper/naa），保留 `hd2-legacy.css` 生成链。
+- 分期：P0 母壳地基（清单/注册表/迁移）→ P1 停靠栏+商店+拖动+主题 → P2 迁移 HD2/赛事并补齐**备忘录 MVP**（默认激活的前提）→ P3 NAA 插件 → P4 静态检查/模板/文档/3.0。风险：备忘录 MVP 缺失、NAA 同源存储、iframe 在 380 宽不可用（小界面只做摘要卡）。
+- 本轮已改：新增 `docs/PLAN-v3-plugins.md`、重写 `README.md`（规划项标 🧭、现状标 ✅，含插件表、商店、拖动排序、NAA 插件、标准摘要、FAQ）；**未改任何代码、未升版本、未重新打包**。
