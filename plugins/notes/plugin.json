@@ -1,0 +1,15 @@
+{
+  "id": "notes",
+  "name": "备忘录",
+  "en": "NOTES",
+  "short": "备忘",
+  "version": "1.0.0",
+  "type": "native",
+  "theme": "paper",
+  "icon": "notes",
+  "store": {
+    "category": "工具",
+    "summary": "随手记下要记住的事：挂件显示最近一条，面板里增删管理。",
+    "default_active": true
+  }
+}

@@ -12,6 +12,7 @@ python -m PyInstaller --noconfirm --clean --onedir $windowed `
     --icon 'assets\icon.ico' `
     --runtime-hook 'pyi_rth_hd2_pythonnet.py' `
     --add-data "web;web" `
+    --add-data "plugins;plugins" `
     --add-data "data;data" `
     --add-data "assets;assets" `
     --collect-all webview --collect-all clr_loader --collect-all pythonnet --collect-all pystray `

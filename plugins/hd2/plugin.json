@@ -1,0 +1,14 @@
+{
+  "id": "hd2",
+  "name": "HD2 战术终端",
+  "en": "TACTICAL TERMINAL",
+  "short": "HD2",
+  "version": "2.6.0",
+  "type": "native",
+  "theme": "hd2",
+  "icon": "hd2",
+  "store": {
+    "category": "战况",
+    "summary": "Helldivers 2 战争态势：重要指令、银河地图、情报、时钟与战况速报。"
+  }
+}

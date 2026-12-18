@@ -1,7 +1,7 @@
 # 司令终端 Commander Terminal — 交接文档
 
 > 交接范围：项目定位、架构、关键实现决策、已知陷阱、构建发布流程、后续可做项。
-> 文档基于 v1.0.0 的交付状态编写，并叠加置顶/拖动修复、挂件 v2、M0 地基记录，2026-12-05 的产品改名「司令终端 Commander Terminal」与双配色改造（v2.0.0），以及 2026-12-08 的赛事模块（v2.1.0）、赛事关注卡片（v2.2.0）与 2026-12-15 的梯队自动名单（v2.4.0）。
+> 文档基于 v1.0.0 的交付状态编写，并叠加置顶/拖动修复、挂件 v2、M0 地基记录，2026-12-05 的产品改名「司令终端 Commander Terminal」与双配色改造（v2.0.0），以及 2026-12-08 的赛事模块（v2.1.0）、赛事关注卡片（v2.2.0）与 2026-12-15 的梯队自动名单（v2.4.0），以及 2026-12-18 的 v3 插件化母壳（3.0.0）。
 
 ---
 
@@ -360,7 +360,7 @@ SetLayeredWindowAttributes(hwnd, 0, round(percent / 100 * 255), LWA_ALPHA)
 | 产品名 | `APP_NAME = "Commander Terminal"` / `APP_NAME_ZH = "司令终端"` |
 | 标识 | `APP_ID = "CommanderTerminal"`；`LEGACY_APP_ID = "HelldiversTactical"`（仅用于迁移旧数据） |
 | 窗口标题 | `WINDOW_TITLE = "司令终端 // COMMANDER TERMINAL"`（`FindWindowW` 依赖该常量） |
-| 版本 | `VERSION = "2.4.0"`（`hd2/__init__.py` 同步） |
+| 版本 | `VERSION = "3.0.0"`（`hd2/__init__.py` 同步） |
 | 单实例 | `MUTEX_NAME = "Local\CommanderTerminal-v1-8D4B21"`（与旧版不再互斥，升级期可并存） |
 | 数据目录 | `COMMANDER_DATA_DIR` → 便携 `userdata/` → `%LOCALAPPDATA%\CommanderTerminal` → …；首次启动从旧目录拷 `settings.json`、`state/`、`alerts.json` |
 | exe / 安装目录 | `CommanderTerminal.exe`、`D:\工具\CommanderTerminal`、开始菜单与启动项 `司令终端.lnk` |
@@ -790,3 +790,33 @@ self.scheduler.start()
 - **小界面摘要数据**：后端在线拉 `secure/index.enc.json` 并复刻站点公开前端解密（v3 / gzip / iter 60000 / PBKDF2 + AES-GCM）取统计+卷宗目录（不取正文）→ `small_state()`；可选上游构建额外输出未加密 `meta.json`（建议不阻塞）；激活期间 30 分钟刷新 + 手动 ⟳；失败标离线态/上次快照（仅约 1KB 摘要）。
 - **§7 新增 7.5「插件形态：原生型 / 套壳网页型」**：套壳网页插件的清单字段、iframe 沙箱与失败层要求、小界面必须另行设计为原生速览、不得依赖跨域页面内部状态、外链在系统浏览器打开等纳入插件标准。
 - 仍为**仅文档**：未改代码、未升版本、未打包。
+
+### 6.5 v3 插件化实现记录（2026-12-18 完成，功能版本 3.0.0 / 构建号 v65）
+
+用户最终指令：「README 只介绍已经达成的母壳功能，对已经完成开发的插件只做简要描述。现在完成母壳搭建和插件降级工作。」——按 §6.3/6.4 的母壳部分落地，NAA 插件与第三方热插拔仍未实现，README 已改写为只写已交付内容（规划 PDF/PLAN 仍在 docs，但 README 不再标注为现状）。
+
+**后端**
+- 新增 `hd2/plugins.py`：`manifests()` 读取 `plugins/*/plugin.json`（id/name/en/short/version/type/theme/icon/available/`store{category,summary,default_active}`）；`DEFAULT_ORDER = ["notes","hd2","events"]`；`IMPLEMENTED = {"notes","hd2","events"}`；`normalize(raw, fallback_active)`（去重、丢弃未知 id、补全顺序、只允许 available 进入 active）；`catalog()`、`icon_list()`。
+- `plugins/<id>/plugin.json` 三份清单（notes 1.0.0 默认启用；hd2 2.6.0；events 2.6.0）。
+- `hd2/config.py`：`SETTINGS` 增加 `plugins` 默认值；`load_settings()` 第三阶段迁移——有 `plugins` 块 → normalize；旧 settings（有内容但无 plugins）→ 按旧 `features` 生成 `[hd2] (+events?) (+notes?)`；全新 → `active=["notes"]`；`features` 随后与 `plugins.active` 双向对齐（features_version 3）；`notes` 清洗（strip、≤500 字、≤80 条、`at` 转 int、丢弃非 dict/空文本）。
+- `app.py`：控制器新增 `plugin_active()`、`plugins_payload()`、`set_plugin_active()`（即时保存 + `_push({"type":"plugins"})`；启用 events 时后台预热）、`set_plugin_order()`、`set_notes()`、`_events_job()`（events 停用时 no-op，调度器仍每 30 分钟 tick）；bootstrap 携带 `plugins`/`notes`；Bridge 新增 `plugin_toggle(plugin_id, active)` / `plugin_order(order)` / `notes_save(notes)`。
+- `build.ps1` 增加 `--add-data "plugins;plugins"`（**旧构建没有 plugins 目录，必须重新打包**）。
+- `memory/tools/static_check.py` 重写为 v3 断言（三份清单字段、PLUGIN_ICONS 含图标 key、`#app-dock/#widget-dock/#store-modal/#store-list/#view-notes/#view-events/#notes-input`、renderDocks/applyPluginPayload/renderStore/renderNotes/renderWidget、plugin_toggle/notes_save、hdad/plugins.py、无 `wmodbar`/`data-wmod` 残留），`ok:true`。
+- 新增 `tests/test_plugins.py`（9 例）：目录三插件、默认只 notes、normalize、catalog active、全新/旧 features v2/旧 notes label/已有 plugins 块优先/notes 清洗。`python -m unittest discover -s tests -t .` → **56 tests OK**。
+
+**前端（v62→v65）**
+- `web/index.html`：删掉顶栏中间的模块卡、`#wsub` 前的 `.wmodbar`；新增 `#widget-dock.dock-widget`（挂件品牌头下方 27px 图标条）与 `#app-dock.dock-app`（大窗左侧 58px 固定竖栏）；新增 `#store-modal`（复用 `.settings-modal` + `#store-list` + `#store-done/#store-close/#store-scrim`）；`#view-notes` 从占位改为真正面板（`#notes-input` `#notes-add` `#notes-list` `#notes-count`）；`#view-events` 保留。`Q` 无。
+- `web/js/app.js`：`PLUGIN_ICONS`（store/notes/hd2/events，内联 SVG）；`activePlugins()` 按 `APP.plugins` 顺序过滤；`renderDocks()` 渲染两个 dock（图标按钮 `data-plugin`、高亮 `is-active`，末尾 `data-store-open` 虚线按钮）；`bindDock()` 用 Pointer Events 自实现拖动（6px 阈值，松手计算插入位置 → `plugin_order`）；`applyPluginPayload()` 处理启停后回退第一个启用插件 / 空态（`#app.dataset.empty`、`#hd2-subnav.hidden`）；`renderStore()` 生成每行图标/名称/英文/版本/分类/简介/启停按钮 `data-store-toggle`；`renderNotes()` 同时更新挂件 `#wpane-notes`（最近一条、条数）与大面板；`addNote()`（trim、空拦截、≤500、id=`Date.now()+随机`、新条插最前，`notes_save` 逐次落盘）、`data-note-del` 删除；`applyModuleTheme(module)` 改为 `document.body.classList.toggle('hd2-theme', module==='hd2')`，`showView`/`applyMode`/`setWidgetModule` 均以当前插件（不是模块名）驱动；`applyModules()` 只剩 events 状态 chip，无 `data-wmod` 残留。
+- `web/css/shell-light.css` 追加 v3 段：`.dock/.dock-btn/.dock-app/.dock-widget`（纸白，`body.hd2-theme` 下黄黑）、空态 `#app[data-empty="1"] .layout {display:none}` + `::after` 提示、挂件端 `.dock-widget` 27px 横条、商店弹层纸白样式 + `body.mode-widget` 紧凑行、备忘录面板/挂件（`.notes-*`、`.wnotes-*`）、store 行样式。`body.mode-widget` 下单行三列 + 22px 行高可容于 380×160。
+- 关键实测（CDP 9223，源码启动 + COMMANDER_DATA_DIR 指向 `userdata/`）：
+  - 旧 settings（有 features 无 plugins）→ `active=["hd2","events"]`、features 同步；`dock` 初始 `hd2,events`；用户手动关闭两插件后 `active=[]`、空态提示出现；mock 点击插件商店依次启用 → `active=["notes","hd2","events"]`；合成 PointerEvents 拖动 notes 到末尾 → `plugins.order=['hd2','events','notes']` 持久化；再次重启读回；点击 `notes` 大面板加两条备忘 → `notes` 2 条、`w-note-text`返最末条。
+  - 全新 `COMMANDER_DATA_DIR=memory/fresh-userdata` → `order=['notes','hd2','events'] active=['notes'] features={notes:true,events:false}`，挂件只显示备忘图标 + 商店 `＋`，`#w-note-text`=「还没有备忘」。
+  - 停用当前插件（events 或 hd2）自动切到下一个启用插件；全部停用 → 纸白空态、无 HD2 子导航、窗口保持 expanded 不塌缩；重新启用后恢复。
+  - 主题切换：note/event = 纸白（body 无 hd2-theme）；HD2 = 整窗黄黑（顶栏、侧栏、停靠栏、设置弹窗全暗色），切回纸白恢复。
+  - 手工验证：v65 的 `docs/screenshot-command.png`、`-widget.png`、`-widget-mo.png`、`-widget-notes.png`、`-notes.png`、`-store.png`、`-events.png`、`-events-picker.png`、`-map.png`、`-clock.png`、`-intel.png`、`-settings.png` 已更新为 v3 UI（`widget-mo` / `command` 使用 `memory/tools/demo_state.js` 注入演示 MO，仅截图用途）。
+  - 进程日志 `memory/v3-run.log`。`memory/fresh-userdata/` 是测试用新数据目录（不入库）。快照 memory/v3-*.png、memory/v65-*.png、memory/v64-expanded-empty.png 为中间验证截图。
+
+**已知未做 / 下一步**
+- `naa-archive`（套壳网页型）与第三方插件热插拔未实现；插件前端实现仍以内置 id 注册在 `web/js/app.js`。
+- 旧 `tests` 不覆盖「启停往返、顺序持久化」的真实进程路径（仅设置层 normalize/migration 单测），若后续改 dock 逻辑建议补。
+- 构建：`python build.ps1` → `dist\CommanderTerminal\`，然后 `powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoStart`，再启动 `D:\工具\CommanderTerminal\CommanderTerminal.exe` 验证 exe 内 `plugins/` 存在。

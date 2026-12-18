@@ -34,6 +34,7 @@ from hd2.config import (
     normalize_zorder,
     save_settings,
 )
+from hd2 import plugins as plugin_registry
 from hd2 import roster as roster_cache
 from hd2.events import event_targets
 from hd2.modules import ModuleRegistry, load_registry
@@ -360,13 +361,12 @@ class AppController:
         # Events are manual-first: the job only primes the cache (Liquipedia is
         # limited to one request every two seconds, so a slow sync must not be
         # repeated often). The refresh button bypasses the interval.
-        if self.features.get("events"):
-            self.scheduler.add(
-                "events",
-                interval=1800,
-                fn=lambda: self.refresh_events(force=False),
-                first_delay=25.0,
-            )
+        self.scheduler.add(
+            "events",
+            interval=1800,
+            fn=self._events_job,
+            first_delay=25.0,
+        )
         self.registry.bootstrap()
         self.scheduler.start()
         self._zorder_keeper.start()
@@ -429,10 +429,85 @@ class AppController:
         finally:
             self._refresh_lock.release()
 
+    # -- v3 plugins --------------------------------------------------------
+    def _plugin_state(self) -> dict:
+        return plugin_registry.normalize(self.settings.get("plugins"))
+
+    def plugin_active(self, pid: str) -> bool:
+        return pid in self._plugin_state()["active"]
+
+    def _events_job(self) -> None:
+        """Scheduler tick for the events plugin; a no-op while it is off."""
+        if not self.plugin_active("events"):
+            return
+        self.refresh_events(force=False)
+
+    def plugins_payload(self) -> dict:
+        state = self._plugin_state()
+        return {
+            "plugins": plugin_registry.catalog(state),
+            "order": state["order"],
+            "active": state["active"],
+            "notes": list(self.settings.get("notes") or []),
+        }
+
+    def _sync_plugin_features(self) -> None:
+        active = set(self._plugin_state()["active"])
+        self.features = {"notes": "notes" in active, "events": "events" in active}
+        self.settings["features"] = dict(self.features)
+        self.settings["features_version"] = 3
+
+    def set_plugin_active(self, pid: str, active: bool) -> dict:
+        meta = plugin_registry.manifests().get(pid)
+        if not meta:
+            return {"ok": False, "error": "unknown plugin"}
+        if not meta["available"]:
+            return {"ok": False, "error": "plugin not available in this build"}
+        state = self._plugin_state()
+        ids = [item for item in state["active"] if item != pid]
+        if active:
+            ids.append(pid)
+        self.settings["plugins"] = plugin_registry.normalize({"order": state["order"], "active": ids})
+        self._sync_plugin_features()
+        save_settings(self.settings)
+        payload = self.plugins_payload()
+        self._push({"type": "plugins", **payload})
+        if pid == "events" and active:
+            threading.Thread(target=self.refresh_events, kwargs={"force": False},
+                             name="hd2-events-warm", daemon=True).start()
+        return {"ok": True, **payload}
+
+    def set_plugin_order(self, order: list[str]) -> dict:
+        state = self._plugin_state()
+        self.settings["plugins"] = plugin_registry.normalize({"order": list(order or []), "active": state["active"]})
+        save_settings(self.settings)
+        payload = self.plugins_payload()
+        self._push({"type": "plugins", **payload})
+        return {"ok": True, **payload}
+
+    def set_notes(self, notes: Any) -> dict:
+        """Replace the notes list (newest first); mirrors config.load_settings sanitising."""
+        clean: list[dict] = []
+        if isinstance(notes, list):
+            for item in notes[:80]:
+                if isinstance(item, dict) and str(item.get("text") or "").strip():
+                    clean.append({
+                        "id": str(item.get("id") or ""),
+                        "text": str(item.get("text") or "").strip()[:500],
+                        "at": int(item.get("at") or 0),
+                    })
+        self.settings["notes"] = clean
+        save_settings(self.settings)
+        payload = self.plugins_payload()
+        self._push({"type": "plugins", **payload})
+        return {"ok": True, **payload}
+
     # -- events module ----------------------------------------------------
     def events_payload(self) -> dict:
         """Aggregate every events-module calendar for the events page/widget."""
         games: list[dict] = []
+        if not self.plugin_active("events"):
+            return {"games": [], "generated_utc": iso(now_utc()), "feature": False}
         watch = self.settings.get("events_watch") or {}
         for game in self.registry.games():
             module = self.registry.get(game.id)
@@ -509,6 +584,8 @@ class AppController:
             "mode": self.mode,
             "error": self.last_error,
             "features": self.features,
+            "plugins": self.plugins_payload()["plugins"],
+            "notes": list(self.settings.get("notes") or []),
             "modules": self.registry.describe(),
             "events": self.events_payload(),
             "scheduler": self.scheduler.snapshot(),
@@ -664,6 +741,18 @@ class Bridge:
             daemon=True,
         ).start()
         return {"started": True}
+
+    def plugin_toggle(self, plugin_id: str, active: bool) -> dict:
+        """Enable or disable one plugin from the store."""
+        return self._controller.set_plugin_active(str(plugin_id), bool(active))
+
+    def plugin_order(self, order: list[str]) -> dict:
+        """Persist the dock order after a drag."""
+        return self._controller.set_plugin_order([str(item) for item in (order or [])])
+
+    def notes_save(self, notes: list[dict]) -> dict:
+        """Persist the notes plugin list (newest first)."""
+        return self._controller.set_notes(notes)
 
     def list_modules(self) -> dict:
         """Registry entry point: which games exist, which loaded, current cards."""

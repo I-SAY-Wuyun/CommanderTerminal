@@ -13,7 +13,7 @@ APP_NAME = "Commander Terminal"
 APP_NAME_ZH = "司令终端"
 APP_ID = "CommanderTerminal"
 LEGACY_APP_ID = "HelldiversTactical"
-VERSION = "2.4.0"
+VERSION = "3.0.0"
 # Native window lookups (FindWindowW) and the tray both key off this string,
 # so the title must stay unique per running build.
 WINDOW_TITLE = "司令终端 // COMMANDER TERMINAL"
@@ -180,7 +180,12 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "features": {"notes": False, "events": True},
     # Bumped when a feature turns on by default; drives the one-time migration
     # below so existing settings files pick up newly shipped modules.
-    "features_version": 2,
+    "features_version": 3,
+    # v3 plugin layer: dock order + active plugins.  ``features`` is kept as a
+    # derived mirror (notes/events) so older code paths keep working.
+    "plugins": {"version": 1, "order": ["notes", "hd2", "events"], "active": ["notes"]},
+    # Notes plugin storage (newest first): [{"id": "...", "text": "...", "at": 1700000000}]
+    "notes": [],
 }
 
 
@@ -209,7 +214,42 @@ def load_settings() -> dict[str, Any]:
         # the flag and would otherwise keep the module hidden forever.
         features["events"] = True
     settings["features"] = features
-    settings["features_version"] = max(features_version, 2)
+    settings["features_version"] = max(features_version, 3)
+
+    # --- v3 plugin layer ------------------------------------------------
+    # Existing installs keep the modules that were enabled through the old
+    # feature flags; a brand-new settings file uses the catalog defaults
+    # (notes only).  features then mirrors plugins.active.
+    from . import plugins as plugin_registry  # lazy: plugins imports this module
+
+    stored_plugins = stored.get("plugins") if isinstance(stored, dict) else None
+    if isinstance(stored_plugins, dict):
+        plugin_state = plugin_registry.normalize(stored_plugins)
+    elif isinstance(stored, dict) and stored:
+        legacy_on = ["hd2"]
+        if features.get("events"):
+            legacy_on.append("events")
+        if features.get("notes"):
+            legacy_on.append("notes")
+        plugin_state = plugin_registry.normalize({}, fallback_active=legacy_on)
+    else:
+        plugin_state = plugin_registry.normalize({"active": plugin_registry.default_active()})
+    settings["plugins"] = plugin_state
+    active = set(plugin_state["active"])
+    settings["features"] = {"notes": "notes" in active, "events": "events" in active}
+    settings["features_version"] = max(features_version, 3)
+
+    notes = settings.get("notes")
+    clean_notes: list[dict[str, Any]] = []
+    if isinstance(notes, list):
+        for item in notes[:80]:
+            if isinstance(item, dict) and str(item.get("text") or "").strip():
+                clean_notes.append({
+                    "id": str(item.get("id") or ""),
+                    "text": str(item.get("text") or "").strip()[:500],
+                    "at": int(item.get("at") or 0),
+                })
+    settings["notes"] = clean_notes
     return settings
 
 

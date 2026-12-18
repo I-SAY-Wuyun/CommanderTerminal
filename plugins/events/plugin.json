@@ -1,0 +1,14 @@
+{
+  "id": "events",
+  "name": "赛事倒计时",
+  "en": "EVENTS",
+  "short": "赛事",
+  "version": "2.6.0",
+  "type": "native",
+  "theme": "paper",
+  "icon": "events",
+  "store": {
+    "category": "赛事",
+    "summary": "彩虹六号与英雄联盟的下一场赛事倒计时；可关注队伍与赛事，支持离线赛历。"
+  }
+}

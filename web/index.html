@@ -6,10 +6,10 @@
   <meta name="color-scheme" content="dark">
   <title>司令终端 // COMMANDER TERMINAL</title>
   <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=58">
-  <link rel="stylesheet" href="css/hd2-legacy.css?v=58">
-  <link rel="stylesheet" href="css/hd2-overrides.css?v=58">
-  <link rel="stylesheet" href="css/shell-light.css?v=58">
+  <link rel="stylesheet" href="css/style.css?v=65">
+  <link rel="stylesheet" href="css/hd2-legacy.css?v=65">
+  <link rel="stylesheet" href="css/hd2-overrides.css?v=65">
+  <link rel="stylesheet" href="css/shell-light.css?v=65">
 </head>
 <body class="mode-widget">
   <div class="scanlines" aria-hidden="true"></div>
@@ -27,7 +27,7 @@
         </div>
         <div>
           <div class="widget-title">司令终端</div>
-          <div class="widget-sub">COMMANDER TERMINAL // 多程序速报 <i class="widget-build">v58</i></div>
+          <div class="widget-sub">COMMANDER TERMINAL // 多程序速报 <i class="widget-build">v65</i></div>
         </div>
       </div>
       <div class="widget-head-right">
@@ -39,11 +39,7 @@
       </div>
     </header>
     <div class="widget-main">
-      <nav class="wmodbar" aria-label="模块">
-        <button class="wmod is-active" id="wmod-hd2" data-wmod="hd2" title="HD2 战术终端模块"><svg class="wmod-glyph" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/></svg><b>HD2</b><span>战术终端</span></button>
-        <button class="wmod" id="wmod-events" data-wmod="events" title="赛事倒计时模块"><b>EVENTS</b><span>赛事</span></button>
-        <button class="wmod" id="wmod-notes" data-wmod="notes" title="备忘录模块"><b>NOTES</b><span>备忘</span></button>
-      </nav>
+      <nav class="dock dock-widget" id="widget-dock" aria-label="插件停靠栏"></nav>
       <div class="widget-stage">
         <nav class="wsubrail" id="wsub" aria-label="HD2 子页">
           <button class="wsub-tab is-active" data-wsub="mo" title="重要指令">战况</button>
@@ -66,10 +62,10 @@
           <div class="widget-mo-sub"><span id="w-mo-objective">NO ACTIVE ORDER</span><b class="mono" id="w-mo-time">--:--:--</b></div>
         </section>
         <section class="widget-pane" id="wpane-notes" data-wpane="notes">
-          <div class="widget-stub">
-            <div class="stub-kicker">NOTES MODULE <b>//</b> 备忘录</div>
-            <div class="stub-title" data-stub-title="notes">模块未启用</div>
-            <div class="stub-sub" data-stub-sub="notes">等待接线</div>
+          <div class="wnotes">
+            <div class="wnotes-kicker"><span>NOTES // 最近一条备忘</span><b id="w-note-count">0 条</b></div>
+            <div class="wnotes-text" id="w-note-text">还没有备忘</div>
+            <div class="wnotes-meta"><span id="w-note-meta">点开大面板即可添加</span></div>
           </div>
         </section>
         <section class="widget-pane" id="wpane-events" data-wpane="events">
@@ -111,24 +107,11 @@
         </div>
         <div class="brand-copy">
           <div class="brand-title">司令终端</div>
-          <div class="brand-sub">COMMANDER TERMINAL <b>//</b> 多程序速报外壳 <i class="brand-build">v58</i></div>
+          <div class="brand-sub">COMMANDER TERMINAL <b>//</b> 多程序速报外壳 <i class="brand-build">v65</i></div>
         </div>
       </div>
 
-      <nav class="modnav" aria-label="模块">
-        <button class="mod is-active" data-mod="hd2" data-target="command" title="HD2 战术终端 · 游戏模块">
-          <span class="mod-copy"><span class="mod-name"><svg class="mod-glyph" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 49.42,0 L 53.59,0.75 L 88.61,12.73 L 89.05,15.33 L 86.64,51.69 L 98.14,64.08 L 97.33,66.3 L 83.19,83.23 L 80.91,83.66 L 74.93,80.72 L 71.78,80.37 L 70.7,81.84 L 67.05,95.11 L 64.54,96.46 L 51.88,100 L 46.22,99.62 L 35.46,96.46 L 33,95.14 L 29.3,81.84 L 28.27,80.4 L 26.18,80.35 L 19.64,83.48 L 17.42,83.64 L 1.86,65.05 L 2.48,63.01 L 13.36,51.69 L 10.95,15.33 L 11.35,12.78 L 49.39,0 Z M 18.68,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 60.96,58.44 a 10.2,10.2 0 1,0 20.41,0 a 10.2,10.2 0 1,0 -20.41,0 Z M 43.74,69.94 L 56.26,69.94 L 50,81.89 Z"/></svg>HD2 战术终端</span><span class="mod-en mono">TACTICAL TERMINAL</span></span>
-          <span class="mod-state mono" data-mod-state="hd2"><i class="dot is-live"></i>ONLINE</span>
-        </button>
-        <button class="mod" data-mod="events" data-target="events" title="赛事倒计时 · 模块">
-          <span class="mod-copy"><span class="mod-name">赛事倒计时</span><span class="mod-en mono">EVENTS</span></span>
-          <span class="mod-state mono" data-mod-state="events"><i class="dot is-off"></i>STANDBY</span>
-        </button>
-        <button class="mod" data-mod="notes" data-target="notes" title="备忘录 · 模块">
-          <span class="mod-copy"><span class="mod-name">备忘录</span><span class="mod-en mono">NOTES</span></span>
-          <span class="mod-state mono" data-mod-state="notes"><i class="dot is-off"></i>STANDBY</span>
-        </button>
-      </nav>
+      <nav class="dock dock-app" id="app-dock" aria-label="插件停靠栏"></nav>
 
       <div class="top-status">
         <div class="uplink" id="uplink" title="数据链状态">
@@ -404,20 +387,20 @@
           </div>
         </section>
 
-        <section class="view stub-view" id="view-notes" data-view-panel="notes">
+        <section class="view notes-view" id="view-notes" data-view-panel="notes">
           <div class="view-head">
             <div>
-              <div class="eyebrow">NOTES MODULE <b>//</b> 游戏备忘录</div>
+              <div class="eyebrow">NOTES PLUGIN <b>//</b> 备忘录</div>
               <h1>备忘录 <span>NOTES</span></h1>
             </div>
-            <div class="view-code mono" data-module-state="notes">OFFLINE</div>
+            <div class="view-code mono" id="notes-count">0 NOTES</div>
           </div>
-          <div class="stub-panel">
-            <div class="stub-glyph" aria-hidden="true">▤</div>
-            <div class="stub-title" data-stub-title="notes">模块尚未启用</div>
-            <p class="stub-text">游戏备忘录（含赛季倒计时与到期提醒）计划随 1.1.0 版本上线。当前构建只完成了地基与外壳，功能开关 <code>features.notes</code> 仍为关闭。</p>
-            <div class="stub-sources" id="notes-sources" aria-label="来源模块"></div>
-            <div class="stub-meta mono">STATUS <b>OFFLINE</b> · SCHEMA <b>v1</b> · SPEC <b>ROADMAP 4.1</b></div>
+          <div class="notes-panel">
+            <div class="notes-add">
+              <input id="notes-input" type="text" maxlength="500" placeholder="记一条… 回车保存" autocomplete="off" aria-label="新备忘">
+              <button class="btn btn-primary" id="notes-add" type="button">添加</button>
+            </div>
+            <div class="notes-list" id="notes-list"></div>
           </div>
         </section>
 
@@ -446,6 +429,24 @@
     <div id="alert-layer" class="alert-layer" aria-live="assertive"></div>
     <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
     <div id="modal-layer" class="modal-layer"></div>
+  </div>
+
+  <div id="store-modal" class="settings-modal store-modal" aria-hidden="true">
+    <div class="settings-scrim" id="store-scrim"></div>
+    <section class="settings-card store-card" role="dialog" aria-modal="true" aria-labelledby="store-title">
+      <header class="settings-head">
+        <div>
+          <div class="eyebrow">PLUGIN STORE <b>//</b> 插件商店</div>
+          <h2 id="store-title">插件商店</h2>
+        </div>
+        <button class="win-btn" id="store-close" title="关闭插件商店">×</button>
+      </header>
+      <div class="store-list" id="store-list"></div>
+      <footer class="settings-foot">
+        <span>LOCAL CATALOG <b>//</b> plugins/*/plugin.json · 拖动图标可排序</span>
+        <button class="btn" id="store-done">关闭</button>
+      </footer>
+    </section>
   </div>
 
   <div id="settings-modal" class="settings-modal" aria-hidden="true">
@@ -491,6 +492,6 @@
 
   <script src="js/clock.js?v=3"></script>
   <script src="js/map.js?v=6"></script>
-  <script src="js/app.js?v=58"></script>
+  <script src="js/app.js?v=65"></script>
 </body>
 </html>

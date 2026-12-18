@@ -23,8 +23,12 @@
     miniClock: null,
     grandClock: null,
     widgetClock: null,
-    widgetModule: 'hd2',
+    widgetModule: '',
     widgetPane: 'mo',
+    plugins: [],
+    notes: [],
+    storeOpen: false,
+    dockDrag: null,
     widgetAlert: null,
     events: null,
     evPrimary: {},
@@ -141,6 +145,8 @@
     APP.settings = payload.settings || {};
     APP.features = payload.features || {};
     APP.modules = payload.modules || [];
+    APP.plugins = payload.plugins || [];
+    APP.notes = payload.notes || [];
     APP.autostart = !!payload.autostart;
     APP.version = payload.version || APP.version;
     APP.events = payload.events || null;
@@ -161,13 +167,18 @@
 
   function finishBoot() {
     renderClockMeta();
-    try {
-      setWidgetModule(localStorage.getItem('hd2.widgetModule') || 'hd2', false);
-      setWidgetPane(localStorage.getItem('hd2.widgetPane') || 'mo', false);
-    } catch (err) {
-      setWidgetModule('hd2', false);
-      setWidgetPane('mo', false);
-    }
+    let savedPlugin = '';
+    try { savedPlugin = localStorage.getItem('hd2.widgetModule') || ''; } catch (err) { savedPlugin = ''; }
+    const activeNow = activePlugins();
+    const initial = activeNow.some((item) => item.id === savedPlugin) ? savedPlugin : (activeNow[0] ? activeNow[0].id : '');
+    setWidgetModule(initial, false);
+    try { setWidgetPane(localStorage.getItem('hd2.widgetPane') || 'mo', false); } catch (err) { setWidgetPane('mo', false); }
+    if (!pluginActive(VIEW_MODULE[APP.activeView] || '')) showView(MODULE_VIEWS[initial] || 'notes');
+    const appEl = $('#app');
+    if (appEl) appEl.dataset.empty = activeNow.length ? '' : '1';
+    renderDocks();
+    renderNotes();
+    renderStore();
     applyModules();
     renderModuleNav();
     renderEventBoard();
@@ -188,6 +199,212 @@
     document.body.classList.toggle('hd2-theme', module === 'hd2');
   }
 
+  /* ── v3 plugins: dock, store, notes ─────────────────────────────────── */
+  const PLUGIN_ICONS = {
+    notes: '<path d="M6 3.5h9.5L19 7v13.5H6z"/><path d="M8.8 10.5h7.4M8.8 14h7.4M8.8 17.5h4.6"/>',
+    hd2: '<path fill="currentColor" stroke="none" d="M12 2.6c-3.9 0-6.8 2.9-6.8 6.7 0 1.9.7 3.3 1.7 4.3v3.1c0 .8.6 1.4 1.4 1.4h1v1.9h2v-2.2h1.4V20h2v-2.2h1.4V20h2v-1.9h1c.8 0 1.4-.6 1.4-1.4v-3.1c1-1 1.7-2.4 1.7-4.3 0-3.8-2.9-6.7-6.8-6.7zM9.1 11.4a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8zm5.8 0a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/>',
+    events: '<path d="M8 3.8h8v5.4a4 4 0 0 1-8 0z"/><path d="M8 5.6H5.2a2.8 2.8 0 0 0 2.9 3.9M16 5.6h2.8a2.8 2.8 0 0 1-2.9 3.9M12 13.2v4.4M8.4 20h7.2M10 17.6h4"/>',
+    store: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.4v7.2M8.4 12h7.2"/>',
+    naa: '<path d="M5.5 4.5h9l4 4v11h-13z"/><path d="M9 11h6M9 14.5h6"/>'
+  };
+
+  function activePlugins() { return (APP.plugins || []).filter((item) => item.active); }
+  function pluginById(id) { return (APP.plugins || []).find((item) => item.id === id) || null; }
+  function pluginActive(id) { return !!(pluginById(id) && pluginById(id).active); }
+
+  function dockButton(plugin, activeId) {
+    const on = plugin.id === activeId ? ' is-active' : '';
+    return `<button class="dock-btn${on}" type="button" data-plugin="${esc(plugin.id)}" title="${esc(plugin.name)} · 拖动排序" aria-label="${esc(plugin.name)}"><svg viewBox="0 0 24 24" aria-hidden="true">${PLUGIN_ICONS[plugin.icon] || PLUGIN_ICONS.notes}</svg></button>`;
+  }
+  function dockStoreButton() {
+    return `<button class="dock-btn dock-store" type="button" data-store-open="1" title="插件商店" aria-label="插件商店"><svg viewBox="0 0 24 24" aria-hidden="true">${PLUGIN_ICONS.store}</svg></button>`;
+  }
+
+  function renderDocks() {
+    const w = $('#widget-dock');
+    const a = $('#app-dock');
+    if (w) w.innerHTML = activePlugins().map((item) => dockButton(item, APP.widgetModule)).join('') + dockStoreButton();
+    if (a) a.innerHTML = activePlugins().map((item) => dockButton(item, VIEW_MODULE[APP.activeView] || '')).join('') + dockStoreButton();
+  }
+
+  function syncDockActive() {
+    $$('#widget-dock .dock-btn[data-plugin]').forEach((el) => el.classList.toggle('is-active', el.dataset.plugin === APP.widgetModule));
+    const mod = VIEW_MODULE[APP.activeView] || '';
+    $$('#app-dock .dock-btn[data-plugin]').forEach((el) => el.classList.toggle('is-active', el.dataset.plugin === mod));
+  }
+
+  function renderStore() {
+    const host = $('#store-list');
+    if (!host) return;
+    host.innerHTML = (APP.plugins || []).map((item) => {
+      const badge = item.type === 'web' ? '套壳网页' : '原生插件';
+      const toggle = item.available
+        ? `<button class="btn ${item.active ? 'btn-primary' : ''}" type="button" data-store-toggle="${esc(item.id)}">${item.active ? '已启用 · 停用' : '启用'}</button>`
+        : '<button class="btn" type="button" disabled>未上线</button>';
+      return `<div class="store-row${item.active ? ' is-on' : ''}">
+        <div class="store-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${PLUGIN_ICONS[item.icon] || PLUGIN_ICONS.notes}</svg></div>
+        <div class="store-copy">
+          <div class="store-name">${esc(item.name)} <span class="mono">${esc(item.en || '')}</span></div>
+          <div class="store-desc">${esc(item.summary || '')}</div>
+          <div class="store-meta mono">v${esc(item.version)} · ${esc(item.category || 'PLUGIN')} · ${badge}${item.active ? ' · ACTIVE' : ''}</div>
+        </div>
+        <div class="store-action">${toggle}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function openStore() {
+    APP.storeOpen = true;
+    renderStore();
+    const modal = $('#store-modal');
+    if (modal) { modal.classList.add('is-open'); modal.setAttribute('aria-hidden', 'false'); }
+  }
+  function closeStore() {
+    APP.storeOpen = false;
+    const modal = $('#store-modal');
+    if (modal) { modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true'); }
+  }
+
+  async function togglePlugin(id, active) {
+    let res = null;
+    try { res = await callApi('plugin_toggle', id, !!active); } catch (err) { res = null; }
+    if (!res || !res.ok) { toast(res && res.error ? res.error : '插件状态保存失败', 'error'); return; }
+    applyPluginPayload(res);
+    toast(active ? '插件已启用' : '插件已停用');
+  }
+
+  function applyPluginPayload(payload) {
+    if (!payload) return;
+    if (Array.isArray(payload.plugins)) APP.plugins = payload.plugins;
+    if (Array.isArray(payload.notes)) APP.notes = payload.notes;
+    APP.features.notes = pluginActive('notes');
+    APP.features.events = pluginActive('events');
+    // The selected plugin may have just been disabled: fall back to the first active one.
+    const act = activePlugins();
+    if (!act.some((item) => item.id === APP.widgetModule)) {
+      setWidgetModule(act[0] ? act[0].id : '', false);
+    }
+    const viewMod = VIEW_MODULE[APP.activeView] || '';
+    if (!pluginActive(viewMod)) {
+      const target = act[0] ? MODULE_VIEWS[act[0].id] : '';
+      if (target) showView(target);
+      else {
+        APP.activeView = '';
+        $('#hd2-subnav').hidden = true;
+        $$('[data-view-panel]').forEach((panel) => panel.classList.remove('is-active'));
+        applyModuleTheme('');
+      }
+    }
+    renderDocks();
+    renderNotes();
+    renderStore();
+    renderModuleNav();
+    renderEventBoard();
+    renderWidget();
+    if (APP.mode === 'expanded') applyModuleTheme(VIEW_MODULE[APP.activeView] || '');
+    const appEl = $('#app');
+    if (appEl) appEl.dataset.empty = act.length ? '' : '1';
+  }
+
+  // Notes plugin: newest first, persisted through the bridge.
+  function renderNotes() {
+    const notes = APP.notes || [];
+    const widget = $('#wpane-notes');
+    if (widget) {
+      const top = notes[0];
+      const textEl = $('#w-note-text');
+      const metaEl = $('#w-note-meta');
+      const countEl = $('#w-note-count');
+      if (textEl) textEl.textContent = top ? top.text : '还没有备忘';
+      if (metaEl) metaEl.textContent = top ? new Date((top.at || 0) * 1000).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '点开大面板即可添加';
+      if (countEl) countEl.textContent = `${notes.length} 条`;
+    }
+    const count = $('#notes-count');
+    if (count) count.textContent = `${notes.length} NOTES`;
+    const list = $('#notes-list');
+    if (!list) return;
+    list.innerHTML = notes.length
+      ? notes.map((note) => `<article class="note-row">
+          <div class="note-text">${esc(note.text)}</div>
+          <div class="note-side"><span class="mono">${new Date((note.at || 0) * 1000).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</span><button class="btn note-del" type="button" data-note-del="${esc(note.id)}" title="删除这条备忘">删除</button></div>
+        </article>`).join('')
+      : '<div class="notes-empty">还没有备忘。在上面的输入框里写点什么，回车即可保存。</div>';
+  }
+
+  async function saveNotes(next, message) {
+    APP.notes = next;
+    renderNotes();
+    let res = null;
+    try { res = await callApi('notes_save', next); } catch (err) { res = null; }
+    if (res && res.ok) { applyPluginPayload(res); if (message) toast(message); }
+    else toast('备忘保存失败', 'error');
+  }
+
+  function addNote() {
+    const input = $('#notes-input');
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text) return;
+    const note = { id: String(Date.now()) + Math.random().toString(36).slice(2, 6), text: text.slice(0, 500), at: Math.floor(Date.now() / 1000) };
+    input.value = '';
+    saveNotes([note].concat(APP.notes || []), '备忘已保存');
+  }
+
+  async function reorderPlugins(ids) {
+    let res = null;
+    try { res = await callApi('plugin_order', ids); } catch (err) { res = null; }
+    if (res && res.ok) applyPluginPayload(res);
+  }
+
+  // Pointer-based dock sorting: works the same in the horizontal widget dock
+  // and the vertical expanded dock. A drag only starts after a 6px threshold,
+  // so plain clicks keep switching plugins.
+  function bindDock(host) {
+    if (!host) return;
+    host.addEventListener('pointerdown', (event) => {
+      const btn = event.target.closest('.dock-btn[data-plugin]');
+      if (!btn || event.button !== 0) return;
+      APP.dockDrag = { id: btn.dataset.plugin, host, x: event.clientX, y: event.clientY, moved: false, startOrder: (APP.plugins || []).map((item) => item.id) };
+    });
+  }
+
+  window.addEventListener('pointermove', (event) => {
+    const drag = APP.dockDrag;
+    if (!drag) return;
+    if (!drag.moved) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+      drag.moved = true;
+      drag.host.classList.add('is-sorting');
+      document.body.classList.add('dock-sorting');
+    }
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const target = under && under.closest ? under.closest('.dock-btn[data-plugin]') : null;
+    if (!target || target.dataset.plugin === drag.id) return;
+    const ids = (APP.plugins || []).map((item) => item.id);
+    const from = ids.indexOf(drag.id);
+    const to = ids.indexOf(target.dataset.plugin);
+    if (from < 0 || to < 0 || from === to) return;
+    ids.splice(from, 1);
+    ids.splice(to, 0, drag.id);
+    const byId = {};
+    (APP.plugins || []).forEach((item) => { byId[item.id] = item; });
+    APP.plugins = ids.map((id) => byId[id]).filter(Boolean);
+    renderDocks();
+    drag.host.classList.add('is-sorting');
+  });
+
+  window.addEventListener('pointerup', () => {
+    const drag = APP.dockDrag;
+    if (!drag) return;
+    APP.dockDrag = null;
+    drag.host.classList.remove('is-sorting');
+    document.body.classList.remove('dock-sorting');
+    const now = (APP.plugins || []).map((item) => item.id);
+    if (drag.moved && now.join('|') !== drag.startOrder.join('|')) reorderPlugins(now);
+    if (drag.moved) APP._suppressDockClickUntil = Date.now() + 250;
+  });
+
+
   function applyMode(mode) {
     APP.mode = mode === 'expanded' ? 'expanded' : 'widget';
     const expanded = APP.mode === 'expanded';
@@ -197,7 +414,7 @@
     $('#app').classList.toggle('is-hidden', !expanded);
     const layout = $('.layout');
     if (layout) layout.dataset.program = VIEW_MODULE[APP.activeView] === 'hd2' ? 'hd2' : '';
-    applyModuleTheme(VIEW_MODULE[APP.activeView] || APP.widgetModule);
+    applyModuleTheme(expanded ? (VIEW_MODULE[APP.activeView] || '') : APP.widgetModule);
     if (expanded && APP.map) {
       setTimeout(() => APP.map.setVisible(APP.activeView === 'map'), 80);
     }
@@ -264,7 +481,6 @@
 
   /* ── events ─────────────────────────────────────────────────────────── */
   function bindEvents() {
-    $$('.mod').forEach((card) => card.addEventListener('click', () => showView(card.dataset.target || MODULE_VIEWS[card.dataset.mod] || 'command')));
     $$('.subnav-tab').forEach((tab) => tab.addEventListener('click', () => showView(tab.dataset.view)));
     $$('[data-go-view]').forEach((btn) => btn.addEventListener('click', () => showView(btn.dataset.goView)));
     $('#refresh-btn').addEventListener('click', refreshData);
@@ -305,10 +521,26 @@
     $('#widget-expand').addEventListener('click', (event) => { event.stopPropagation(); expandApp(); });
     $('#widget-hide').addEventListener('click', (event) => { event.stopPropagation(); callApi('hide_to_tray').catch(() => {}); });
     $('#widget-refresh').addEventListener('dblclick', (event) => event.stopPropagation());
-    $$('.wmod').forEach((tab) => tab.addEventListener('click', (event) => {
-      event.stopPropagation();
-      setWidgetModule(tab.dataset.wmod, true);
-    }));
+    bindDock($('#widget-dock'));
+    bindDock($('#app-dock'));
+    document.addEventListener('click', (event) => {
+      const storeOpen = event.target.closest('[data-store-open]');
+      if (storeOpen) { event.stopPropagation(); openStore(); return; }
+      const storeToggle = event.target.closest('[data-store-toggle]');
+      if (storeToggle) { event.stopPropagation(); togglePlugin(storeToggle.dataset.storeToggle, !pluginActive(storeToggle.dataset.storeToggle)); return; }
+      const appPlugin = event.target.closest('#app-dock .dock-btn[data-plugin]');
+      if (appPlugin) { if (Date.now() < (APP._suppressDockClickUntil || 0)) return; showView(MODULE_VIEWS[appPlugin.dataset.plugin] || 'command'); return; }
+      const widgetPlugin = event.target.closest('#widget-dock .dock-btn[data-plugin]');
+      if (widgetPlugin) { if (Date.now() < (APP._suppressDockClickUntil || 0)) return; setWidgetModule(widgetPlugin.dataset.plugin, true); return; }
+      const noteDel = event.target.closest('[data-note-del]');
+      if (noteDel) { saveNotes((APP.notes || []).filter((note) => note.id !== noteDel.dataset.noteDel), '备忘已删除'); return; }
+      if (event.target.closest('#notes-add')) { addNote(); return; }
+    });
+    const noteInput = $('#notes-input');
+    if (noteInput) noteInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); addNote(); } });
+    $('#store-close')?.addEventListener('click', closeStore);
+    $('#store-done')?.addEventListener('click', closeStore);
+    $('#store-scrim')?.addEventListener('click', closeStore);
     $$('.wsub-tab').forEach((tab) => tab.addEventListener('click', (event) => {
       event.stopPropagation();
       setWidgetPane(tab.dataset.wsub, true);
@@ -330,7 +562,8 @@
       if (keys[event.key]) showView(keys[event.key]);
       if (event.key.toLowerCase() === 'r') refreshData();
       if (event.key === 'Escape') {
-        if ($('#settings-modal').classList.contains('is-open')) closeSettings();
+        if ($('#store-modal') && $('#store-modal').classList.contains('is-open')) closeStore();
+        else if ($('#settings-modal').classList.contains('is-open')) closeSettings();
         else closeAlert();
       }
     });
@@ -369,9 +602,16 @@
   }
 
   function showView(name) {
+    let module = VIEW_MODULE[name] || 'hd2';
+    if (!pluginActive(module)) {
+      // The plugin is not enabled: bounce to the first active one.
+      const act = activePlugins();
+      module = act[0] ? act[0].id : '';
+      name = MODULE_VIEWS[module] || '';
+      if (!name) { APP.activeView = ''; return; }
+    }
     APP.activeView = name;
-    const module = VIEW_MODULE[name] || 'hd2';
-    $$('.mod').forEach((card) => card.classList.toggle('is-active', card.dataset.mod === module));
+    syncDockActive();
     $$('.subnav-tab').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.view === name));
     const subnav = $('#hd2-subnav');
     if (subnav) subnav.hidden = module !== 'hd2';
@@ -404,6 +644,8 @@
         APP.events = payload.data || null;
         renderEventBoard();
         renderModuleNav();
+      } else if (payload.type === 'plugins') {
+        applyPluginPayload(payload);
       } else if (payload.type === 'alerts') {
         if (payload.history) APP.history = payload.history;
         renderIntel();
@@ -541,22 +783,26 @@
   const WIDGET_MODULES = ['hd2', 'notes', 'events'];
   const WIDGET_PANES = ['mo', 'clock'];
 
-  // The widget mirrors the desktop shell: HD2 is one module beside notes and
-  // events, and its own 战况/时钟 pages live in a nested sub-rail.
+  // The widget dock mirrors the expanded dock: only active plugins appear and
+  // the selected one decides the palette (HD2 dark amber, shell plugins paper).
   function setWidgetModule(name, persist) {
-    const mod = WIDGET_MODULES.indexOf(name) >= 0 ? name : 'hd2';
+    const act = activePlugins();
+    const mod = act.some((item) => item.id === name) ? name : (act[0] ? act[0].id : '');
     APP.widgetModule = mod;
-    $$('.wmod').forEach((el) => el.classList.toggle('is-active', el.dataset.wmod === mod));
+    syncDockActive();
     const sub = $('#wsub');
     if (sub) sub.hidden = mod !== 'hd2';
-    // The shell is 司令终端 (blue/white); HD2 carries its own legacy palette.
     const stage = $('.widget-stage');
-    if (stage) stage.dataset.program = mod === 'hd2' ? 'hd2' : '';
+    if (stage) {
+      stage.dataset.program = mod === 'hd2' ? 'hd2' : '';
+      stage.dataset.empty = act.length ? '' : '1';
+    }
     applyModuleTheme(mod);
     setWidgetPane(mod === 'hd2' ? APP.widgetPane : mod, false);
     if (persist) {
       try { localStorage.setItem('hd2.widgetModule', mod); } catch (err) { /* storage may be unavailable */ }
     }
+    renderWidget();
   }
 
   function setWidgetPane(name, persist) {
@@ -570,14 +816,11 @@
     }
   }
 
-  // Notes/events ship in a later build; the shell only reflects the feature flags
-  // the backend reports, so turning a flag on is a data change, not a UI change.
+  // The v3 shell reflects enabled plugins through their docks and views; the only
+  // legacy slot left is the events page status chip.
   function applyModules() {
     ['notes', 'events'].forEach((key) => {
       const enabled = !!APP.features[key];
-      $$(`[data-wmod="${key}"]`).forEach((el) => el.classList.toggle('is-offline', !enabled));
-      $$(`[data-stub-title="${key}"]`).forEach((el) => { el.textContent = enabled ? '模块待接线' : '模块未启用'; });
-      $$(`[data-stub-sub="${key}"]`).forEach((el) => { el.textContent = enabled ? '地基就绪 // 业务待接入' : '等待接线'; });
       $$(`[data-module-state="${key}"]`).forEach((el) => { el.textContent = enabled ? 'READY' : 'OFFLINE'; });
     });
   }
@@ -626,14 +869,6 @@
       events,
       notes: APP.features.notes ? { label: 'READY', dot: 'is-warn' } : { label: 'STANDBY', dot: 'is-off' }
     };
-    $$('.mod').forEach((card) => {
-      const state = states[card.dataset.mod] || states.hd2;
-      const host = card.querySelector('[data-mod-state]');
-      if (host) {
-        host.innerHTML = `<i class="dot ${state.dot}"></i>${state.label}`;
-        host.classList.toggle('is-online', state.label === 'ONLINE');
-      }
-    });
     renderModuleSources();
   }
 
