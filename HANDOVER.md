@@ -780,3 +780,13 @@ self.scheduler.start()
 - 桥接：`plugin_call(id, action, payload)` + `{type:"plugin", id, data}` 推送；旧桥保留薄适配。主题由清单 `theme.key` 驱动（hd2/paper/naa），保留 `hd2-legacy.css` 生成链。
 - 分期：P0 母壳地基（清单/注册表/迁移）→ P1 停靠栏+商店+拖动+主题 → P2 迁移 HD2/赛事并补齐**备忘录 MVP**（默认激活的前提）→ P3 NAA 插件 → P4 静态检查/模板/文档/3.0。风险：备忘录 MVP 缺失、NAA 同源存储、iframe 在 380 宽不可用（小界面只做摘要卡）。
 - 本轮已改：新增 `docs/PLAN-v3-plugins.md`、重写 `README.md`（规划项标 🧭、现状标 ✅，含插件表、商店、拖动排序、NAA 插件、标准摘要、FAQ）；**未改任何代码、未升版本、未重新打包**。
+
+### 6.4 v3 规划修订（2026-12-18 晚）：NAA 改为在线套壳网页插件，小界面重新设计
+
+用户指示：「naa 不做离线，可以做套壳网页插件，小界面需要重新设计」。据此改 `docs/PLAN-v3-plugins.md` 与 `README.md`：
+
+- **NAA 插件形态**：不再离线随包/同步脚本/`site/` 目录/`no-network`；改为**套壳网页型（web-plugin）**：清单 `surfaces.expanded = {type:"web", url:"https://i-say-wuyun.github.io/NAA-site/", sandbox:"allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads"}`，大界面 = 内容区沙箱 iframe 载入线上整站 + 母壳薄外框（标题行 / `↻ 重新载入` / `在浏览器打开 ↗` / 加载骨架 / 失败阻塞层「档案未能调取 · 检查网络后重试」）。不注入站点、不读站点存储、不缓存正文。权限 `["network"]`。
+- **小界面「档案速览签」（380×100，原生，重新设计）**：① 标识行「九类异常处理局 · 档案速览」+ 状态（ONLINE / 拉取中… / 离线·显示上次速览）+ ⟳；②「在册 N 卷 · 9 类 · N 人」+「今日卷宗：<卷名> →」；③ 九类异常短签（传播/超越/生物/拟人/附着/光阴/位面/灾害/概念）。点短签/今日卷宗 → 打开大界面并优先用站点深链（`?category=` / `?volume=`，需上游支持；未支持则只开大界面首页，不模拟点击）；阅读正文只在大界面。**废弃**原「继续阅读 + 进度条」小卡（站点是跨域 iframe，母壳读不到其 `localStorage`）。
+- **小界面摘要数据**：后端在线拉 `secure/index.enc.json` 并复刻站点公开前端解密（v3 / gzip / iter 60000 / PBKDF2 + AES-GCM）取统计+卷宗目录（不取正文）→ `small_state()`；可选上游构建额外输出未加密 `meta.json`（建议不阻塞）；激活期间 30 分钟刷新 + 手动 ⟳；失败标离线态/上次快照（仅约 1KB 摘要）。
+- **§7 新增 7.5「插件形态：原生型 / 套壳网页型」**：套壳网页插件的清单字段、iframe 沙箱与失败层要求、小界面必须另行设计为原生速览、不得依赖跨域页面内部状态、外链在系统浏览器打开等纳入插件标准。
+- 仍为**仅文档**：未改代码、未升版本、未打包。
